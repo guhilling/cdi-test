@@ -1,15 +1,11 @@
 package de.hilling.junit.cdi;
 
-import jakarta.inject.Inject;
-import jakarta.persistence.PersistenceContext;
-import jakarta.persistence.PersistenceUnit;
+import jakarta.enterprise.context.spi.CreationalContext;
 
-import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 
-import org.jboss.weld.proxy.WeldClientProxy;
 import org.junit.jupiter.api.extension.AfterAllCallback;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
@@ -40,6 +36,8 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
 
     private final LifecycleNotifier lifecycleNotifier;
     private       TestEnvironment   testEnvironment;
+    private final List<CreationalContext<?>> testInstanceContexts = new ArrayList<>();
+    private       int               activeTestClasses;
 
     public CdiTestJunitExtension() {
         invocationTargetManager = contextControl.getContextualReference(InvocationTargetManager.class);
@@ -48,14 +46,19 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
 
     @Override
     public void beforeAll(ExtensionContext context) {
-        Mockito.framework()
-                .addListener(invocationTargetManager);
+        // called again for every @Nested class; Mockito accepts a listener only once
+        if (activeTestClasses++ == 0) {
+            Mockito.framework()
+                    .addListener(invocationTargetManager);
+        }
     }
 
     @Override
     public void afterAll(ExtensionContext context) {
-        Mockito.framework()
-                .removeListener(invocationTargetManager);
+        if (--activeTestClasses == 0) {
+            Mockito.framework()
+                    .removeListener(invocationTargetManager);
+        }
     }
 
     @Override
@@ -71,17 +74,11 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
         testEnvironment.setTestName(context.getDisplayName());
         lifecycleNotifier.notify(TestState.STARTING, context);
         contextControl.startContexts();
-        Object cdiInstance = contextControl.getContextualReference(testEnvironment.getTestClass());
-        if(cdiInstance instanceof WeldClientProxy) {
-            testEnvironment.setCdiInstance(((WeldClientProxy)cdiInstance).getMetadata().getContextualInstance());
-        } else {
-            testEnvironment.setCdiInstance(cdiInstance);
+        // for a @Nested class also the enclosing instances, outermost first
+        for (Object instance : context.getRequiredTestInstances().getAllInstances()) {
+            testInstanceContexts.add(contextControl.inject(instance));
         }
-        for (Field field : ReflectionsUtils.getAllFields(testEnvironment.getTestClass())) {
-            if (copyInjectedField(field)) {
-                copyField(field);
-            }
-        }
+        testEnvironment.setCdiInstance(testEnvironment.getTestInstance());
         for (Field field : ReflectionsUtils.getAllFields(testEnvironment.getTestClass())) {
             if (isTestActivatable(field)) {
                 invocationTargetManager.activateAlternative(field.getType());
@@ -90,25 +87,13 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
         lifecycleNotifier.notify(TestState.STARTED, context);
     }
 
-    private boolean copyInjectedField(Field field) {
-        return INJECTION_ANNOTATIONS.stream().anyMatch(field::isAnnotationPresent);
-    }
-
-    private static final List<Class<? extends Annotation>> INJECTION_ANNOTATIONS = Arrays.asList(
-        Inject.class,
-        PersistenceContext.class,
-        PersistenceUnit.class
-    );
-
-    private void copyField(Field field) {
-        Object testInstance = testEnvironment.getTestInstance();
-        Object cdiInstance = testEnvironment.getCdiInstance();
-        ReflectionsUtils.copyField(cdiInstance, testInstance, field);
-    }
-
     @Override
     public void afterEach(ExtensionContext context) {
         lifecycleNotifier.notify(TestState.FINISHING, context);
+        for (int i = testInstanceContexts.size() - 1; i >= 0; i--) {
+            testInstanceContexts.get(i).release();
+        }
+        testInstanceContexts.clear();
         contextControl.stopContexts();
         lifecycleNotifier.notify(TestState.FINISHED, context);
         TestContext.deactivate();

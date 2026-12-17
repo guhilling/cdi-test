@@ -1,5 +1,7 @@
 package de.hilling.junit.cdi;
 
+import jakarta.enterprise.context.spi.CreationalContext;
+import jakarta.enterprise.inject.spi.InjectionTarget;
 import jakarta.enterprise.inject.spi.Bean;
 
 
@@ -11,6 +13,7 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import org.jboss.weld.bean.AbstractClassBean;
 import org.jboss.weld.bootstrap.api.Service;
 import org.jboss.weld.construction.api.WeldCreationalContext;
 import org.jboss.weld.environment.se.Weld;
@@ -76,6 +79,36 @@ public class ContextControlWrapper {
     private <T> Bean<T> resolveBean(Class<T> beanType, Annotation[] qualifiers) {
         Set<Bean<?>> beans = weldManager.getBeans(beanType, qualifiers);
         return (Bean<T>) weldManager.resolve(beans);
+    }
+
+    /**
+     * Let the container inject into an instance it did not create.
+     * <p>
+     * If the class of the instance is a bean, the injection target of that bean is used, so everything the container
+     * knows about the class applies (qualifiers, injection points, changes made by extensions). Otherwise, for example
+     * for an inner class, the instance is injected as a non-contextual object.
+     * </p>
+     *
+     * @param instance the object to inject into.
+     * @param <T>      its type.
+     * @return the context that holds the dependent objects created for the instance. Release it when the instance
+     *         is no longer used.
+     */
+    @SuppressWarnings({ "unchecked" })
+    public <T> CreationalContext<T> inject(T instance) {
+        Class<T> type = (Class<T>) instance.getClass();
+        Bean<T> bean = resolveBean(type, new Annotation[0]);
+        InjectionTarget<T> injectionTarget;
+        if (bean instanceof AbstractClassBean) {
+            injectionTarget = ((AbstractClassBean<T>) bean).getProducer();
+        } else {
+            bean = null;
+            injectionTarget = weldManager.getInjectionTargetFactory(weldManager.createAnnotatedType(type))
+                                         .createInjectionTarget(null);
+        }
+        CreationalContext<T> creationalContext = weldManager.createCreationalContext(bean);
+        injectionTarget.inject(instance, creationalContext);
+        return creationalContext;
     }
 
     public <T> boolean hasNormalScope(Class<T> beanType, Annotation ... qualifiers) {

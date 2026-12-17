@@ -105,15 +105,15 @@ https://github.com/guhilling/cdi-test/blob/82e6e4c8df5a952798c9f4e91558baec473ec
 ## Some internals and first test.
 
 First the (not so) obvious: Don't forget to include a ``beans.xml`` for your tests or cdi won't find any of your testing 
-components. However the test class itself _is not a cdi bean_ but is created by junit. This is different from the version
+components. The test instance itself is created by junit, not by cdi. This is different from the version
 1.x and 2.x of cdi-test where the test case was created using cdi.
 
 The junit engine is extended with ``CdiTestJunitExtension``.
-If you need to reference cdi components from your test case _you must use field injection_. Only this is supported 
-by cdi-test: It will use weld to resolve a second instance of the test class and then copy the ```@Inject```ed fields
-to the test instance. So producer methods and qualifiers _will_ be supported.
-
-The creation of a second instance will eventually be removed in the future (see #215 ).
+Before each test, cdi-test lets weld inject into the instance junit created. Fields and methods annotated with
+``@Inject`` are supported, with producer methods and qualifiers, and so are ``@Nested`` test classes.
+Constructor injection is not possible, because junit calls the constructor. ``@PostConstruct`` and ``@PreDestroy``
+methods of a test class are not called; use ``@BeforeEach`` and ``@AfterEach``.
+Dependent scoped beans injected into the test are destroyed after the test.
 
 In the example below we let the extension resolve and inject the ``SampleService`` which is under test, into the test.
 

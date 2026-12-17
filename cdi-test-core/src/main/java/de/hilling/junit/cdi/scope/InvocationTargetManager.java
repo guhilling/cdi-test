@@ -4,9 +4,11 @@ import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.spi.BeanManager;
 import jakarta.inject.Inject;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -29,7 +31,7 @@ public class InvocationTargetManager implements MockCreationListener {
     private final BeanManager     beanManager;
     private final TestInformation testInformation;
 
-    private final Map<Class<?>, Map<Class<?>, Object>> activeMocksByTestClass        = new HashMap<>();
+    private final Map<Class<?>, Map<Class<?>, List<Object>>> activeMocksByTestClass    = new HashMap<>();
     private final Map<Class<?>, Set<Class<?>>>         activeAlternativesByTestClass = new HashMap<>();
 
     @Inject
@@ -42,20 +44,34 @@ public class InvocationTargetManager implements MockCreationListener {
     @Override
     public synchronized void onMockCreated(Object mock, MockCreationSettings settings) {
         final Class<?> typeToMock = settings.getTypeToMock();
-        final Map<Class<?>, Object> mocks = currentMockSet();
-        if (mocks.containsKey(typeToMock)) {
-            throw new CdiTestException("mock " + typeToMock + " already in set");
-        }
         try {
-            mocks.put(typeToMock, mock);
+            currentMockSet().computeIfAbsent(typeToMock, k -> new ArrayList<>()).add(mock);
         } catch (UnsupportedOperationException uoe) {
-            // IGNORE
+            // IGNORE: no test is active
         }
     }
 
+    /**
+     * The mock that replaces the bean of the given class in the running test.
+     *
+     * @param javaClass class of the bean.
+     * @param <T>       type of the bean.
+     * @return the mock, or null if there is none.
+     * @throws CdiTestException if the test created more than one mock of this class, because any of them could be
+     *                          meant. Several mocks of one type are fine as long as no bean of that class is called.
+     */
     @SuppressWarnings("unchecked")
     synchronized <T> T mock(Class<T> javaClass) {
-        return (T) currentMockSet().get(javaClass);
+        List<Object> mocks = currentMockSet().get(javaClass);
+        if (mocks == null) {
+            return null;
+        }
+        if (mocks.size() > 1) {
+            throw new CdiTestException("This test created " + mocks.size() + " mocks of " + javaClass.getName()
+                                       + ". A call to the bean of this class cannot be redirected, because any of"
+                                       + " them could be meant. Use only one mock for a class that is a bean.");
+        }
+        return (T) mocks.get(0);
     }
 
     /**
@@ -91,7 +107,7 @@ public class InvocationTargetManager implements MockCreationListener {
         return null;
     }
 
-    private Map<Class<?>, Object> currentMockSet() {
+    private Map<Class<?>, List<Object>> currentMockSet() {
         return currentElement(activeMocksByTestClass);
     }
 

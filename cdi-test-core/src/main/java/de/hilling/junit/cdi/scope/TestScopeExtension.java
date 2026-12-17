@@ -14,9 +14,9 @@ import de.hilling.junit.cdi.util.ReflectionsUtils;
 import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import static java.util.logging.Level.FINE;
 
 /**
  * CDI {@link Extension} to enable proxying of (nearly) all method invocations. <p> By
@@ -27,8 +27,7 @@ import static java.util.logging.Level.FINE;
 public class TestScopeExtension implements Extension, Serializable {
 
     private static final    long                         serialVersionUID = 1L;
-    private static final    Logger                         LOG            = Logger.getLogger(
-    TestScopeExtension.class.getCanonicalName());
+    private static final    Logger                         LOG            = LoggerFactory.getLogger(TestScopeExtension.class);
     private final transient Map<Class<?>, ActivatableTestImplementation> decoratedTypes = new HashMap<>();
 
     /**
@@ -55,7 +54,7 @@ public class TestScopeExtension implements Extension, Serializable {
     }
 
     public <X> void processAnnotatedTypes(@Observes ProcessAnnotatedType<X> pat) {
-        LOG.log(FINE, "processing type {0}", pat);
+        LOG.debug("processing type {}", pat);
         new AnnotationReplacementBuilder<>(pat).invoke();
         AnnotatedType<X> type = pat.getAnnotatedType();
         final Class<X> javaClass = type.getJavaClass();

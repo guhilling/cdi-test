@@ -6,7 +6,8 @@ import jakarta.enterprise.event.Observes;
 import jakarta.transaction.SystemException;
 import jakarta.transaction.TransactionScoped;
 
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.arjuna.ats.internal.jta.transaction.arjunacore.TransactionImple;
 import com.arjuna.ats.jta.cdi.DelegatingTransactionManager;
@@ -15,7 +16,7 @@ import de.hilling.junit.cdi.scope.TestScoped;
 
 @TestScoped
 public class TestTransactionObserver {
-    private static final Logger LOG = Logger.getLogger(TestTransactionObserver.class.getCanonicalName());
+    private static final Logger LOG = LoggerFactory.getLogger(TestTransactionObserver.class);
     void transactionScopeActivated(@Observes @Initialized(TransactionScoped.class) final Object event) {
         logEvent("TX initialized", event);
     }
@@ -27,13 +28,13 @@ public class TestTransactionObserver {
     private void logEvent(String txAction, Object event) {
         if(event instanceof TransactionImple) {
             TransactionImple tx = (TransactionImple) event;
-            LOG.info(String.format("%s %s", txAction, tx.get_uid()));
+            LOG.info("{} {}", txAction, tx.get_uid());
         } else if (event instanceof DelegatingTransactionManager) {
             DelegatingTransactionManager txm = (DelegatingTransactionManager) event;
             try {
-                LOG.info(String.format("%s %s", txAction, txm.getTransaction()));
+                LOG.info("{} {}", txAction, txm.getTransaction());
             } catch (SystemException e) {
-                LOG.info(txAction + " " + txm);
+                LOG.info("{} {}", txAction, txm);
             }
         } else {
             LOG.info(txAction);

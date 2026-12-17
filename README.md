@@ -38,7 +38,7 @@ cdi-test is targeted at running unit, component and integration tests at scale. 
 ## Compatibility
 
 - CDI 2 and CDI 3 with the relevant releases of [Weld](http://weld.cdi-spec.org)
-- Java 8+
+- Java 17+ (tested with the long-term versions 17, 21 and 25)
 - [Jakarta EE 8](https://jakarta.ee/specifications/platform/8/)
   and [Jakarta EE 9](https://jakarta.ee/release/9/) (The new namespace introduced with Jakarta EE 9
   will be supported starting with release 4.x. Pre-releases are already available.)

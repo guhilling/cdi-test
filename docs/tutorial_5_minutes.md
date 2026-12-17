@@ -2,7 +2,7 @@
 
 I'm assuming you are using at least maven 3.6.x for this tutorial as I am using it for my integration testing.
 
-Furthermore a jdk >= 8 should be used. If in doubt check the testing matrix on
+Furthermore a jdk >= 17 should be used. If in doubt check the testing matrix on
 [GitHub Actions](https://github.com/guhilling/cdi-test/blob/main/.github/workflows/maven.yml).
 
 

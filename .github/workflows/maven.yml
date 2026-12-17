@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        java: [ '17', '21', '22' ]
+        java: [ '17', '21', '25' ]
         jakarta-ee: [ '9', '10' ]
         include:
           - java: 17

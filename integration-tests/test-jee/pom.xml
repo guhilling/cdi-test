@@ -20,8 +20,8 @@
             <artifactId>jakarta.persistence-api</artifactId>
         </dependency>
         <dependency>
-            <groupId>${hibernate-entitymanager.groupId}</groupId>
-            <artifactId>${hibernate-entitymanager.artifactId}</artifactId>
+            <groupId>org.hibernate.orm</groupId>
+            <artifactId>hibernate-core</artifactId>
         </dependency>
         <dependency>
             <groupId>jakarta.ejb</groupId>

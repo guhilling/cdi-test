@@ -12,7 +12,7 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <java.version>11</java.version>
+        <java.version>17</java.version>
 
         <immutables.version>2.12.3</immutables.version>
         <mockito.version>5.24.0</mockito.version>
@@ -269,8 +269,15 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.16.0</version>
                 <configuration>
-                    <source>${java.version}</source>
-                    <target>${java.version}</target>
+                    <release>${java.version}</release>
+                    <!-- since JDK 23 javac only runs annotation processors that are named explicitly -->
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.immutables</groupId>
+                            <artifactId>value</artifactId>
+                            <version>${immutables.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
                 </configuration>
             </plugin>
             <plugin>
@@ -451,7 +458,7 @@
                                             <version>3.6</version>
                                         </requireMavenVersion>
                                         <requireJavaVersion>
-                                            <version>11</version>
+                                            <version>${java.version}</version>
                                         </requireJavaVersion>
                                     </rules>
                                 </configuration>

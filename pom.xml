@@ -20,6 +20,13 @@
         <junit.jupiter.version>6.1.3</junit.jupiter.version>
         <annotation-literal.version>1.0.11</annotation-literal.version>
 
+        <jakartaee.version>10.0.0</jakartaee.version>
+        <microprofile-config.version>3.0.1</microprofile-config.version>
+        <weld.version>5.1.3.Final</weld.version>
+        <hibernate.version>6.6.1.Final</hibernate.version>
+        <eclipselink.version>4.0.4</eclipselink.version>
+        <smallrye.version>3.9.1</smallrye.version>
+
         <github.global.server>github</github.global.server>
     </properties>
 
@@ -81,11 +88,6 @@
                 <version>${jakartaee.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>jakarta.enterprise</groupId>
-                <artifactId>jakarta.enterprise.cdi-api</artifactId>
-                <version>${cdi-api.version}</version>
             </dependency>
             <!-- testing -->
             <dependency>
@@ -154,8 +156,8 @@
                 <scope>test</scope>
             </dependency>
             <dependency>
-                <groupId>${hibernate-entitymanager.groupId}</groupId>
-                <artifactId>${hibernate-entitymanager.artifactId}</artifactId>
+                <groupId>org.hibernate.orm</groupId>
+                <artifactId>hibernate-core</artifactId>
                 <version>${hibernate.version}</version>
                 <scope>provided</scope>
             </dependency>
@@ -226,7 +228,7 @@
                 <configuration>
                     <autoVersionSubmodules>true</autoVersionSubmodules>
                     <useReleaseProfile>true</useReleaseProfile>
-                    <releaseProfiles>release,jakarta-ee-10</releaseProfiles>
+                    <releaseProfiles>release</releaseProfiles>
                     <goals>deploy</goals>
                 </configuration>
             </plugin>
@@ -367,59 +369,6 @@
     </build>
 
     <profiles>
-        <profile>
-            <id>jakarta-ee-9</id>
-            <properties>
-                <jakartaee.version>9.1.0</jakartaee.version>
-                <microprofile-config.version>3.0.1</microprofile-config.version>
-
-                <weld.version>5.1.3.Final</weld.version>
-                <cdi-api.version>4.1.0</cdi-api.version>
-                <hibernate.version>5.6.15.Final</hibernate.version>
-                <hibernate-entitymanager.groupId>org.hibernate</hibernate-entitymanager.groupId>
-                <hibernate-entitymanager.artifactId>hibernate-core-jakarta</hibernate-entitymanager.artifactId>
-                <eclipselink.version>4.0.4</eclipselink.version>
-                <smallrye.version>3.8.0</smallrye.version>
-            </properties>
-        </profile>
-        <profile>
-            <id>jakarta-ee-10</id>
-            <activation>
-                <activeByDefault>true</activeByDefault>
-            </activation>
-            <properties>
-                <jakartaee.version>10.0.0</jakartaee.version>
-                <microprofile-config.version>3.0.1</microprofile-config.version>
-
-                <weld.version>5.1.3.Final</weld.version>
-                <cdi-api.version>4.1.0</cdi-api.version>
-                <hibernate.version>6.6.1.Final</hibernate.version>
-                <hibernate-entitymanager.groupId>org.hibernate.orm</hibernate-entitymanager.groupId>
-                <hibernate-entitymanager.artifactId>hibernate-core</hibernate-entitymanager.artifactId>
-                <eclipselink.version>4.0.4</eclipselink.version>
-                <smallrye.version>3.9.1</smallrye.version>
-            </properties>
-
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-jar-plugin</artifactId>
-                        <executions>
-                            <execution>
-                                <id>jakarta-ee-10</id>
-                                <goals>
-                                    <goal>jar</goal>
-                                </goals>
-                                <configuration>
-                                    <classifier>jakarta-ee-10</classifier>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
         <profile>
             <id>release</id>
             <build>

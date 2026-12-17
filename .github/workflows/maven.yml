@@ -2,6 +2,7 @@ name: Build CDI Test
 
 on:
   push:
+    branches: [main]
   pull_request:
   schedule:
     - cron: '0 19 * * 6'

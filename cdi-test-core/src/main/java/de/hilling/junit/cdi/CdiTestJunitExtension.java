@@ -1,5 +1,6 @@
 package de.hilling.junit.cdi;
 
+import jakarta.enterprise.inject.spi.BeanManager;
 import jakarta.inject.Inject;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.PersistenceUnit;
@@ -44,11 +45,13 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
     private final ContextControlWrapper   contextControl = ContextControlWrapper.getInstance();
 
     private final LifecycleNotifier lifecycleNotifier;
+    private final TestClassVerifier testClassVerifier;
     private       TestEnvironment   testEnvironment;
 
     public CdiTestJunitExtension() {
         invocationTargetManager = contextControl.getContextualReference(InvocationTargetManager.class);
         lifecycleNotifier = contextControl.getContextualReference(LifecycleNotifier.class);
+        testClassVerifier = new TestClassVerifier(contextControl.getContextualReference(BeanManager.class));
     }
 
     @Override
@@ -65,6 +68,7 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
 
     @Override
     public void postProcessTestInstance(Object testInstance, ExtensionContext context) {
+        testClassVerifier.verify(testInstance.getClass());
         testEnvironment = contextControl.getContextualReference(TestEnvironment.class);
         testEnvironment.setTestInstance(testInstance);
     }

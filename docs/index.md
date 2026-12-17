@@ -109,6 +109,10 @@ If you need to reference cdi components from your test case _you must use field 
 by cdi-test: It will use weld to resolve a second instance of the test class and then copy the ```@Inject```ed fields
 to the test instance. So producer methods and qualifiers _will_ be supported.
 
+cdi-test checks this when a test class is first used: an ``@Inject`` method or constructor in a test class, or a test
+class that is not a bean (no ``beans.xml`` in the test resources, or an inner class as used for ``@Nested``),
+ends the test with a message that says what to change.
+
 The creation of a second instance will eventually be removed in the future (see #215 ).
 
 In the example below we let the extension resolve and inject the ``SampleService`` which is under test, into the test.

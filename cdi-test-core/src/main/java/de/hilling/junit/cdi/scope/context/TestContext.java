@@ -4,7 +4,8 @@ import jakarta.enterprise.context.spi.Context;
 
 import java.io.Serializable;
 import java.lang.annotation.Annotation;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import de.hilling.junit.cdi.annotations.BypassTestInterceptor;
 import de.hilling.junit.cdi.scope.TestScoped;
@@ -19,13 +20,13 @@ import de.hilling.junit.cdi.scope.TestSuiteScoped;
 @TestSuiteScoped
 public class TestContext extends AbstractScopeContext implements Context, Serializable {
     private static final long serialVersionUID = 1L;
-    private static final Logger LOG = Logger.getLogger(TestContext.class.getCanonicalName());
+    private static final Logger LOG = LoggerFactory.getLogger(TestContext.class);
     private static final CustomScopeContextHolder CONTEXT_HOLDER = new CustomScopeContextHolder();
 
     private static boolean active = false;
 
     public TestContext() {
-        LOG.fine("created");
+        LOG.debug("created");
     }
 
     @Override

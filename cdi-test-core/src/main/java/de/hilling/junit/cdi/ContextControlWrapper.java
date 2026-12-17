@@ -2,14 +2,14 @@ package de.hilling.junit.cdi;
 
 import jakarta.enterprise.inject.spi.Bean;
 
-import static java.util.logging.Level.INFO;
 
 import java.lang.annotation.Annotation;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ServiceLoader;
 import java.util.Set;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.jboss.weld.bootstrap.api.Service;
 import org.jboss.weld.construction.api.WeldCreationalContext;
@@ -18,14 +18,13 @@ import org.jboss.weld.environment.se.WeldContainer;
 import org.jboss.weld.manager.api.WeldManager;
 
 import de.hilling.junit.cdi.annotations.BypassTestInterceptor;
-import de.hilling.junit.cdi.util.UserLogger;
 
 /**
  * Singleton for booting the container and starting and stopping the standard CDI contexts.
  */
 @BypassTestInterceptor
 public class ContextControlWrapper {
-    private static final Logger LOG = UserLogger.getInstance();
+    private static final Logger LOG = LoggerFactory.getLogger(ContextControlWrapper.class);
 
     private static final ContextControlWrapper INSTANCE = new ContextControlWrapper();
     private final Weld           weld;
@@ -49,7 +48,7 @@ public class ContextControlWrapper {
         weld.addServices(resolveServices());
         WeldContainer weldContainer = weld.initialize();
         long end = System.currentTimeMillis();
-        LOG.log(INFO, "booting cdi container finished in {0} ms", end - start);
+        LOG.info("booting cdi container finished in {} ms", end - start);
         if(!weldContainer.isRunning()) {
             throw new CdiTestException("couldn't start weld");
         }

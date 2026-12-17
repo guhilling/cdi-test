@@ -19,7 +19,8 @@ import jakarta.transaction.UserTransaction;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.junit.jupiter.api.extension.ExtensionContext;
 
@@ -34,7 +35,7 @@ import de.hilling.junit.cdi.scope.TestState;
  */
 @TestScoped
 public class TestEntityResources {
-    private static final Logger LOG = Logger.getLogger(TestEntityResources.class.getCanonicalName());
+    private static final Logger LOG = LoggerFactory.getLogger(TestEntityResources.class);
 
     private final Map<String, EntityManager>        entityManagers         = new HashMap<>();
     private final Map<String, EntityManagerFactory> entityManagerFactories = new HashMap<>();
@@ -94,13 +95,13 @@ public class TestEntityResources {
             try {
                 final int status = userTransaction.getStatus();
                 if(status == Status.STATUS_ACTIVE) {
-                    LOG.fine("Committing TX");
+                    LOG.debug("Committing TX");
                     userTransaction.commit();
                 } else if (status == Status.STATUS_MARKED_ROLLBACK) {
-                    LOG.fine("Rolling back TX marked as rollback");
+                    LOG.debug("Rolling back TX marked as rollback");
                     userTransaction.rollback();
                 } else if (status == Status.STATUS_NO_TRANSACTION) {
-                    LOG.warning("No TX active though REQUIRES_NEW was set");
+                    LOG.warn("No TX active though REQUIRES_NEW was set");
                 }
             } catch (SystemException | RollbackException | HeuristicMixedException |
                      HeuristicRollbackException e) {
@@ -109,7 +110,7 @@ public class TestEntityResources {
         } else {
             try {
                 if (userTransaction.getStatus() != Status.STATUS_NO_TRANSACTION) {
-                    LOG.warning("Closing open user transaction after test: " + userTransaction);
+                    LOG.warn("Closing open user transaction after test: {}", userTransaction);
                     userTransaction.rollback();
                 }
             } catch (SystemException e) {

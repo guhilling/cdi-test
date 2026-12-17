@@ -50,6 +50,11 @@ public class TestEnvironment {
         return testInstance.getClass();
     }
 
+    /**
+     * @return the test instance.
+     * @deprecated cdi-test no longer creates a second instance of the test class. Use {@link #getTestInstance()}.
+     */
+    @Deprecated
     public Object getCdiInstance() {
         return cdiInstance;
     }

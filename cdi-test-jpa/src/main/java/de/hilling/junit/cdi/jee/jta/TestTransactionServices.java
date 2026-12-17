@@ -17,13 +17,14 @@
 
 package de.hilling.junit.cdi.jee.jta;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import jakarta.transaction.RollbackException;
 import jakarta.transaction.Status;
 import jakarta.transaction.Synchronization;
 import jakarta.transaction.SystemException;
 import jakarta.transaction.UserTransaction;
 
-import org.jboss.logging.Logger;
 import org.jboss.weld.transaction.spi.TransactionServices;
 
 import com.arjuna.ats.jta.TransactionManager;
@@ -40,7 +41,7 @@ import com.arjuna.ats.jta.TransactionManager;
  * </p>
  */
 public class TestTransactionServices implements TransactionServices {
-    private static final Logger LOG = Logger.getLogger(TestTransactionServices.class);
+    private static final Logger LOG = LoggerFactory.getLogger(TestTransactionServices.class);
 
 
     @Override

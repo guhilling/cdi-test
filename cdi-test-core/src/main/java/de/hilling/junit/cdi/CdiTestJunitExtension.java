@@ -23,7 +23,6 @@ import de.hilling.junit.cdi.lifecycle.LifecycleNotifier;
 import de.hilling.junit.cdi.scope.InvocationTargetManager;
 import de.hilling.junit.cdi.scope.TestState;
 import de.hilling.junit.cdi.scope.context.TestContext;
-import de.hilling.junit.cdi.util.LoggerConfigurator;
 import de.hilling.junit.cdi.util.ReflectionsUtils;
 
 /**
@@ -35,10 +34,6 @@ import de.hilling.junit.cdi.util.ReflectionsUtils;
  * </p>
  */
 public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeAllCallback, AfterAllCallback, BeforeEachCallback, AfterEachCallback {
-
-    static {
-        LoggerConfigurator.configure();
-    }
 
     private final InvocationTargetManager invocationTargetManager;
     private final ContextControlWrapper   contextControl = ContextControlWrapper.getInstance();

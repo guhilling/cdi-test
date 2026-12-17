@@ -6,7 +6,8 @@ import jakarta.enterprise.context.spi.CreationalContext;
 import jakarta.enterprise.inject.spi.Bean;
 
 import java.io.Serializable;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Base implementation for custom scopes.
@@ -14,7 +15,7 @@ import java.util.logging.Logger;
 public abstract class AbstractScopeContext implements Context, Serializable {
     private static final long serialVersionUID = 1L;
 
-    private static final Logger LOG = Logger.getLogger(AbstractScopeContext.class.getCanonicalName());
+    private static final Logger LOG = LoggerFactory.getLogger(AbstractScopeContext.class);
 
     @Override
     public <T> T get(final Contextual<T> contextual) {
@@ -45,7 +46,7 @@ public abstract class AbstractScopeContext implements Context, Serializable {
     }
 
     private <T> T createNewInstance(final CreationalContext<T> creationalContext, Bean<T> bean) {
-        LOG.fine("creating new bean of type " + bean.getBeanClass());
+        LOG.debug("creating new bean of type {}", bean.getBeanClass());
         T instance = bean.create(creationalContext);
         ImmutableCustomScopeInstance.Builder<T> builder = ImmutableCustomScopeInstance.builder();
         builder.bean(bean)

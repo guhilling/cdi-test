@@ -93,6 +93,10 @@ Additional to the junit 5 library you need the following dependencies:
 * [Apache DeltaSpike](https://deltaspike.apache.org) is no longer needed starting with cdi-test 3.3.x.
 * Remember that many libraries you are using in a jee or microprofile application are provided by the runtime
 environment, so you might have to pull them into the test scope manually. One example would be an implementation of JPA.
+* cdi-test logs through [SLF4J](https://www.slf4j.org) and brings only its API. Add the binding for the logging
+  framework you use to the test scope, for example `slf4j-jdk14`, `logback-classic` or `log4j-slf4j2-impl`.
+  Without a binding SLF4J prints one warning and cdi-test logs nothing. cdi-test does not configure any logging
+  framework itself.
 * As a starting point you should probably check the pom.xml from the [integration-tests module](../integration-tests):
 
 https://github.com/guhilling/cdi-test/blob/82e6e4c8df5a952798c9f4e91558baec473ecbc9/integration-tests/pom.xml#L24-L45

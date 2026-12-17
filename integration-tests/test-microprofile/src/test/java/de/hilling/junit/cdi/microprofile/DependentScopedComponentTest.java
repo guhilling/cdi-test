@@ -10,7 +10,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import de.hilling.junit.cdi.CdiTestJunitExtension;
 
 /**
- * Showcase for Bug #233.
+ * A dependent scoped bean that is injected into the test class sees the values of {@link ConfigPropertyValue}
+ * (issue #233).
  */
 @ExtendWith(CdiTestJunitExtension.class)
 class DependentScopedComponentTest {
@@ -23,12 +24,9 @@ class DependentScopedComponentTest {
         assertEquals("Hello World", dependentScopedComponent.getStringProperty());
     }
 
-    /**
-     * Overriding defaults won't work as {@link DependentScopedComponent} doesn't have normal scope.
-     */
     @Test
     @ConfigPropertyValue(name = "some.string.property", value = "Hello Test")
     void testTestCaseAnnotatedValue() {
-        assertEquals("Hello World", dependentScopedComponent.getStringProperty());
+        assertEquals("Hello Test", dependentScopedComponent.getStringProperty());
     }
 }

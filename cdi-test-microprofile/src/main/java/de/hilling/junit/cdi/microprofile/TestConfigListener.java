@@ -17,7 +17,7 @@ public class TestConfigListener {
     @Inject
     private TestPropertiesHolder testProperties;
 
-    protected void observeStarting(@Observes @TestEvent(TestState.STARTED) ExtensionContext testEvent) {
+    protected void observeStarting(@Observes @TestEvent(TestState.STARTING) ExtensionContext testEvent) {
         testEvent.getTestClass()
                  .ifPresent(testClass -> Arrays.stream(testClass.getAnnotationsByType(ConfigPropertyValue.class))
                                                .forEach(this::applyPropertyValue));

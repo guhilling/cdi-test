@@ -3,7 +3,7 @@ package de.hilling.junit.cdi.microprofile;
 import de.hilling.junit.cdi.annotations.GlobalTestImplementation;
 import de.hilling.junit.cdi.scope.TestScoped;
 
-import io.smallrye.config.PropertiesConfigSourceProvider;
+import io.smallrye.config.PropertiesConfigSourceLoader;
 import io.smallrye.config.SmallRyeConfigBuilder;
 
 import org.eclipse.microprofile.config.Config;
@@ -16,6 +16,7 @@ import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Inject;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -45,16 +46,25 @@ public class TestScopedConfiguration implements ConfigSource {
                 .getContextClassLoader();
 
         ArrayList<ConfigSource> defaultSources = new ArrayList<>();
-        defaultSources.addAll(new PropertiesConfigSourceProvider(META_INF_MICROPROFILE_CONFIG_PROPERTIES, classLoader, true).getConfigSources(
-                classLoader));
-        defaultSources.addAll(new PropertiesConfigSourceProvider(WEB_INF_MICROPROFILE_CONFIG_PROPERTIES, classLoader, true).getConfigSources(
-                classLoader));
+        defaultSources.addAll(propertiesSources(META_INF_MICROPROFILE_CONFIG_PROPERTIES, classLoader));
+        defaultSources.addAll(propertiesSources(WEB_INF_MICROPROFILE_CONFIG_PROPERTIES, classLoader));
         defaultSources.add(this);
 
         testConfig = new SmallRyeConfigBuilder().addDefaultSources()
                 .withSources(defaultSources.toArray(new ConfigSource[0]))
                 .addDiscoveredConverters()
                 .build();
+    }
+
+    /**
+     * Loads the properties file at {@code location} from the file system and from the class path, in this order,
+     * with the default ordinal, as the removed {@code PropertiesConfigSourceProvider(location, classLoader, true)} did.
+     */
+    private static List<ConfigSource> propertiesSources(String location, ClassLoader classLoader) {
+        List<ConfigSource> sources = new ArrayList<>();
+        sources.addAll(PropertiesConfigSourceLoader.inFileSystem(location, ConfigSource.DEFAULT_ORDINAL, classLoader));
+        sources.addAll(PropertiesConfigSourceLoader.inClassPath(location, ConfigSource.DEFAULT_ORDINAL, classLoader));
+        return sources;
     }
 
     @Override

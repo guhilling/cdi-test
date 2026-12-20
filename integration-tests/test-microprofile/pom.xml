@@ -19,17 +19,6 @@
 
     <packaging>war</packaging>
 
-    <dependencyManagement>
-        <dependencies>
-            <!-- SmallRye Config needs jboss-logging 3.6; without this, Hibernate's 3.5 wins as the nearer one. -->
-            <dependency>
-                <groupId>org.jboss.logging</groupId>
-                <artifactId>jboss-logging</artifactId>
-                <version>3.6.3.Final</version>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
-
     <dependencies>
         <dependency>
             <groupId>jakarta.platform</groupId>

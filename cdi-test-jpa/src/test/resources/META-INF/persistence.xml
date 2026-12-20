@@ -13,7 +13,7 @@
             <property name="hibernate.hbm2ddl.auto" value="update"/>
             <property name="hibernate.jpa.compliance.transaction" value="true"/>
             <property name="hibernate.jpa.compliance.closed" value="true"/>
-            <property name="hibernate.transaction.jta.platform" value="JBossTS"/>
+            <property name="hibernate.transaction.jta.platform" value="Narayana"/>
         </properties>
     </persistence-unit>
     <persistence-unit name="cdi-test-localcopy" transaction-type="RESOURCE_LOCAL">

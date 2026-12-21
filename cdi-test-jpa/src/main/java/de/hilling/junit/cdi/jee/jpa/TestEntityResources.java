@@ -2,85 +2,153 @@ package de.hilling.junit.cdi.jee.jpa;
 
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Instance;
-import jakarta.enterprise.inject.spi.BeanManager;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
-import jakarta.persistence.Persistence;
+import jakarta.persistence.PersistenceUnitTransactionType;
 import jakarta.transaction.HeuristicMixedException;
 import jakarta.transaction.HeuristicRollbackException;
 import jakarta.transaction.NotSupportedException;
 import jakarta.transaction.RollbackException;
 import jakarta.transaction.Status;
+import jakarta.transaction.Synchronization;
 import jakarta.transaction.SystemException;
+import jakarta.transaction.Transaction;
 import jakarta.transaction.Transactional;
 import jakarta.transaction.UserTransaction;
 
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.junit.jupiter.api.extension.ExtensionContext;
 
+import com.arjuna.ats.jta.TransactionManager;
+import com.arjuna.ats.jta.common.jtaPropertyManager;
+
 import de.hilling.junit.cdi.CdiTestException;
-import de.hilling.junit.cdi.ContextControlWrapper;
 import de.hilling.junit.cdi.lifecycle.TestEvent;
 import de.hilling.junit.cdi.scope.TestScoped;
 import de.hilling.junit.cdi.scope.TestState;
 
 /**
  * Track created {@link EntityManager} and {@link EntityTransaction} and dispose of them after Tests.
+ * <p>
+ * The {@link EntityManager}s handed out behave like container-managed, transaction-scoped ones:
+ * </p>
+ * <ul>
+ *     <li>For a JTA unit, used while the current thread has an active JTA transaction: one {@link EntityManager}
+ *     per transaction. It joins the transaction and is closed when the transaction completes.</li>
+ *     <li>Otherwise, and always for a resource-local unit: one {@link EntityManager} per thread.</li>
+ * </ul>
+ * <p>
+ * All of them are closed when the test finishes. The database is cleaned when the test starts, before the
+ * transaction of the test begins.
+ * </p>
  */
 @TestScoped
 public class TestEntityResources {
     private static final Logger LOG = LoggerFactory.getLogger(TestEntityResources.class);
 
-    private final Map<String, EntityManager>        entityManagers         = new HashMap<>();
-    private final Map<String, EntityManagerFactory> entityManagerFactories = new HashMap<>();
+    private final Map<Owner, EntityManager> entityManagers = new ConcurrentHashMap<>();
+    private final List<EntityManager>       created        = new CopyOnWriteArrayList<>();
 
     @Inject
     private Instance<ConnectionWrapper> connectionWrappers;
 
     @Inject
+    private Instance<DatabaseCleaner> databaseCleaners;
+
+    @Inject
     private UserTransaction userTransaction;
 
     /**
-     * The {@link EntityManager} for given persistence unit.
+     * The {@link EntityManager} for given persistence unit, for the current JTA transaction or the current thread.
      *
      * @param name persistence unit name.
      * @return {@link EntityManager} for given persistence unit.
      */
-    public synchronized EntityManager resolveEntityManager(String name) {
-        return entityManagers.computeIfAbsent(name, this::createEntityManager);
-    }
-
-    private EntityManager createEntityManager(String name) {
-        EntityManagerFactory emf = resolveEntityManagerFactory(name);
-        EntityManager entityManager = emf.createEntityManager();
-        connectionWrappers.stream().forEach(cw -> cw.callDatabaseCleaner(entityManager));
-        return entityManager;
-    }
-
-    public EntityManagerFactory resolveEntityManagerFactory(String name) {
-        return entityManagerFactories.computeIfAbsent(name, this::createEntityManagerFactory);
-    }
-
-    private EntityManagerFactory createEntityManagerFactory(String persistenceUnit) {
-        BeanManager beanManager = ContextControlWrapper.getInstance().getContextualReference(BeanManager.class);
-        Map<String, Object> props = new HashMap<>();
-        props.put("jakarta.persistence.bean.manager", beanManager);
-        props.put("javax.persistence.bean.manager", beanManager);
-        return Persistence.createEntityManagerFactory(persistenceUnit, props);
+    public EntityManager resolveEntityManager(String name) {
+        EntityManagerFactory factory = resolveEntityManagerFactory(name);
+        if (factory.getTransactionType() == PersistenceUnitTransactionType.JTA) {
+            Transaction transaction = currentTransaction();
+            if (transaction != null) {
+                Owner owner = new Owner(name, transaction);
+                EntityManager entityManager = entityManagers.get(owner);
+                if (entityManager != null) {
+                    return entityManager;
+                }
+                if (isActive(transaction)) {
+                    return entityManagers.computeIfAbsent(owner, o -> createForTransaction(o, factory));
+                }
+            }
+        }
+        return entityManagers.computeIfAbsent(new Owner(name, Thread.currentThread()),
+                                              o -> track(factory.createEntityManager()));
     }
 
     /**
-     * Cleanup when test finished.
+     * The {@link EntityManagerFactory} for given persistence unit, the same for the whole run.
+     *
+     * @param name persistence unit name.
+     * @return {@link EntityManagerFactory} for given persistence unit.
+     */
+    public EntityManagerFactory resolveEntityManagerFactory(String name) {
+        return PersistenceUnits.getInstance().factory(name);
+    }
+
+    private EntityManager createForTransaction(Owner owner, EntityManagerFactory factory) {
+        EntityManager entityManager = track(factory.createEntityManager());
+        entityManager.joinTransaction();
+        jtaPropertyManager.getJTAEnvironmentBean()
+                          .getTransactionSynchronizationRegistry()
+                          .registerInterposedSynchronization(new Synchronization() {
+                              @Override
+                              public void beforeCompletion() {
+                                  // nothing to do
+                              }
+
+                              @Override
+                              public void afterCompletion(int status) {
+                                  entityManagers.remove(owner, entityManager);
+                                  close(entityManager);
+                              }
+                          });
+        return entityManager;
+    }
+
+    private EntityManager track(EntityManager entityManager) {
+        created.add(entityManager);
+        return entityManager;
+    }
+
+    private static Transaction currentTransaction() {
+        try {
+            return TransactionManager.transactionManager().getTransaction();
+        } catch (SystemException e) {
+            throw new CdiTestException("reading the current transaction failed", e);
+        }
+    }
+
+    private static boolean isActive(Transaction transaction) {
+        try {
+            return transaction.getStatus() == Status.STATUS_ACTIVE;
+        } catch (SystemException e) {
+            throw new CdiTestException("reading the transaction status failed", e);
+        }
+    }
+
+    /**
+     * Clean the database, then begin the transaction of the test.
      *
      * @param description only used for triggering observer.
      */
     protected void startTransactions(@Observes @TestEvent(TestState.STARTED) ExtensionContext description) {
+        cleanDatabase();
         if(getTxBehaviour(description) == Transactional.TxType.REQUIRES_NEW) {
             try {
                 userTransaction.begin();
@@ -90,7 +158,43 @@ public class TestEntityResources {
         }
     }
 
+    /**
+     * Run the {@link DatabaseCleaner} on every known persistence unit, each with its own short-lived
+     * {@link EntityManager}. Without a {@link DatabaseCleaner} nothing is done and no unit is opened.
+     */
+    private void cleanDatabase() {
+        if (databaseCleaners.isUnsatisfied()) {
+            return;
+        }
+        PersistenceUnits units = PersistenceUnits.getInstance();
+        for (String unitName : units.unitNames()) {
+            EntityManager entityManager = units.factory(unitName).createEntityManager();
+            try {
+                connectionWrappers.forEach(cw -> cw.callDatabaseCleaner(entityManager));
+            } finally {
+                entityManager.close();
+            }
+        }
+    }
+
     protected void finishResources(@Observes @TestEvent(TestState.FINISHING) ExtensionContext description) {
+        try {
+            finishTransaction(description);
+        } finally {
+            closeEntityManagers();
+        }
+    }
+
+    /**
+     * Close what was created after {@link TestState#FINISHING}, for example while beans were destroyed.
+     *
+     * @param description only used for triggering observer.
+     */
+    protected void closeRemaining(@Observes @TestEvent(TestState.FINISHED) ExtensionContext description) {
+        closeEntityManagers();
+    }
+
+    private void finishTransaction(ExtensionContext description) {
         if(getTxBehaviour(description) == Transactional.TxType.REQUIRES_NEW) {
             try {
                 final int status = userTransaction.getStatus();
@@ -117,9 +221,24 @@ public class TestEntityResources {
                 throw new CdiTestException("Closing user transaction failed", e);
             }
         }
-        entityManagers.values().forEach(EntityManager::close);
+    }
+
+    private void closeEntityManagers() {
         entityManagers.clear();
-        entityManagerFactories.clear();
+        for (EntityManager entityManager : created) {
+            close(entityManager);
+        }
+        created.clear();
+    }
+
+    private static void close(EntityManager entityManager) {
+        try {
+            if (entityManager.isOpen()) {
+                entityManager.close();
+            }
+        } catch (RuntimeException e) {
+            LOG.warn("closing EntityManager {} failed", entityManager, e);
+        }
     }
 
     private Transactional.TxType getTxBehaviour(ExtensionContext description) {
@@ -134,5 +253,11 @@ public class TestEntityResources {
                 return classAnnotation.value();
             }
         }
+    }
+
+    /**
+     * Who an {@link EntityManager} belongs to: a JTA transaction or a thread, for one persistence unit.
+     */
+    private record Owner(String unitName, Object transactionOrThread) {
     }
 }

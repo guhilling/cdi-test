@@ -14,4 +14,57 @@
     <artifactId>test-core</artifactId>
     <packaging>jar</packaging>
 
+    <dependencies>
+        <!--
+            Only for ModulePathTest, which checks the published jars together. The dependencies make Maven build these
+            jars before this module and tell the test where they are. They are kept off the test class path, so the
+            other tests run with cdi-test-core alone.
+        -->
+        <dependency>
+            <groupId>de.hilling.junit.cdi</groupId>
+            <artifactId>cdi-test-jpa</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>de.hilling.junit.cdi</groupId>
+            <artifactId>cdi-test-microprofile</artifactId>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <classpathDependencyExcludes>
+                        <classpathDependencyExclude>de.hilling.junit.cdi:cdi-test-jpa</classpathDependencyExclude>
+                        <classpathDependencyExclude>de.hilling.junit.cdi:cdi-test-microprofile</classpathDependencyExclude>
+                    </classpathDependencyExcludes>
+                    <systemPropertyVariables>
+                        <!-- set by the goal dependency:properties of the parent pom -->
+                        <cdi-test.artifact.cdi-test-api>${de.hilling.junit.cdi:cdi-test-api:jar}</cdi-test.artifact.cdi-test-api>
+                        <cdi-test.artifact.cdi-test-core>${de.hilling.junit.cdi:cdi-test-core:jar}</cdi-test.artifact.cdi-test-core>
+                        <cdi-test.artifact.cdi-test-jpa>${de.hilling.junit.cdi:cdi-test-jpa:jar}</cdi-test.artifact.cdi-test-jpa>
+                        <cdi-test.artifact.cdi-test-microprofile>${de.hilling.junit.cdi:cdi-test-microprofile:jar}</cdi-test.artifact.cdi-test-microprofile>
+                        <cdi-test.version>${project.version}</cdi-test.version>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
 </project>

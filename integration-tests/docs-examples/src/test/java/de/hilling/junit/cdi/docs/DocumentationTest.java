@@ -9,8 +9,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -21,7 +19,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Keeps the documentation and the code together.
  * <p>
- * Each fenced code block in the pages (the Markdown files in {@code docs/} and in the root folder) is preceded by an
+ * Each fenced code block in the pages (the Markdown files in {@code doc/} and in the root folder) is preceded by an
  * HTML comment on the line just before it:
  * </p>
  * <ul>
@@ -32,21 +30,17 @@ import org.junit.jupiter.api.Test;
  *     <li>{@code <!-- unchecked -->}: the block is not compared. Not allowed for Java.</li>
  * </ul>
  * <p>
- * The test also checks that the relative links of all pages point to files that exist, and that the start page
- * links to every other page in {@code docs/}.
+ * The links and the order of the pages are checked by {@code .github/scripts/build-site.py}, which builds the site.
  * </p>
  */
 class DocumentationTest {
 
     private static final Path    ROOT       = Path.of(System.getProperty("cdi-test.root", "../..")).normalize()
                                                   .toAbsolutePath();
-    private static final Path    DOCS       = ROOT.resolve("docs");
+    private static final Path    DOCS       = ROOT.resolve("doc");
     private static final Pattern FENCE      = Pattern.compile("^\\s*```(.*)$");
     private static final Pattern SNIPPET    = Pattern.compile("^\\s*<!-- snippet: ([^#\\s]+)(?:#(\\S+))? -->\\s*$");
     private static final Pattern UNCHECKED  = Pattern.compile("^\\s*<!-- unchecked -->\\s*$");
-    private static final Pattern LINK       = Pattern.compile("\\]\\(([^)\\s]+)(?:\\s+\"[^\"]*\")?\\)");
-    private static final Pattern REFERENCE  = Pattern.compile("^\\s*\\[[^\\]]+\\]:\\s*(\\S+)");
-    private static final Pattern CODE_SPAN  = Pattern.compile("`[^`]*`");
 
     @Test
     void codeBlocksAreCopiesOfTheirSource() {
@@ -82,44 +76,6 @@ class DocumentationTest {
             }
         }
         assertEquals("", String.join("\n", problems));
-    }
-
-    @Test
-    void relativeLinksResolve() {
-        List<String> problems = new ArrayList<>();
-        for (Path page : pages()) {
-            for (String target : links(page)) {
-                if (target.matches("^[a-z]+:.*")) {
-                    continue;
-                }
-                String where = ROOT.relativize(page) + ": link " + target;
-                if (target.contains("#")) {
-                    problems.add(where + ": link to the page, not to a heading in it");
-                    continue;
-                }
-                Path resolved = page.getParent().resolve(target).normalize();
-                if (!Files.exists(resolved)) {
-                    problems.add(where + ": no such file");
-                } else if (page.startsWith(DOCS) && !resolved.startsWith(DOCS)) {
-                    problems.add(where + ": leaves docs/, which is all that GitHub Pages publishes; use a full URL");
-                }
-            }
-        }
-        assertEquals("", String.join("\n", problems));
-    }
-
-    @Test
-    void startPageLinksToEveryPage() {
-        Set<String> linked = links(DOCS.resolve("index.md")).stream()
-                                                            .filter(target -> !target.contains(":"))
-                                                            .collect(Collectors.toCollection(TreeSet::new));
-        Set<String> pages = pages().stream()
-                                   .filter(page -> page.getParent().equals(DOCS))
-                                   .map(page -> page.getFileName().toString())
-                                   .filter(name -> !name.equals("index.md"))
-                                   .collect(Collectors.toCollection(TreeSet::new));
-        pages.removeAll(linked);
-        assertEquals(Set.of(), pages, "pages the start page does not link to");
     }
 
     private static void compare(String where, List<String> block, String file, String tag, List<String> problems) {
@@ -178,33 +134,6 @@ class DocumentationTest {
         return -1;
     }
 
-    /**
-     * The targets of all links of a page, outside of code blocks and code spans.
-     */
-    private static List<String> links(Path page) {
-        List<String> targets = new ArrayList<>();
-        boolean inBlock = false;
-        for (String line : read(page)) {
-            if (FENCE.matcher(line).matches()) {
-                inBlock = !inBlock;
-                continue;
-            }
-            if (inBlock) {
-                continue;
-            }
-            String text = CODE_SPAN.matcher(line).replaceAll("");
-            Matcher link = LINK.matcher(text);
-            while (link.find()) {
-                targets.add(link.group(1));
-            }
-            Matcher reference = REFERENCE.matcher(text);
-            if (reference.find()) {
-                targets.add(reference.group(1));
-            }
-        }
-        return targets;
-    }
-
     private static List<Path> pages() {
         List<Path> pages = new ArrayList<>();
         for (Path folder : List.of(ROOT, DOCS)) {
@@ -216,8 +145,8 @@ class DocumentationTest {
                 throw new UncheckedIOException(e);
             }
         }
-        if (pages.stream().noneMatch(page -> Objects.equals(page, DOCS.resolve("index.md")))) {
-            throw new IllegalStateException("no docs/index.md below " + ROOT);
+        if (pages.stream().noneMatch(page -> Objects.equals(page, DOCS.resolve("README.md")))) {
+            throw new IllegalStateException("no doc/README.md below " + ROOT);
         }
         return pages;
     }

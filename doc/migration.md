@@ -1,11 +1,11 @@
 # Migration to 6.0.0
 
 What you may have to change when you move from cdi-test 5 to 6.0.0. All changes are in the
-[release notes](https://github.com/guhilling/cdi-test/blob/main/RELEASE-NOTES.md).
+[release notes](../RELEASE-NOTES.md).
 
 ## Platform
 
-6.0.0 needs Java 17, Jakarta EE 11, JUnit 6 and Mockito 5 (see [Requirements](index.md)).
+6.0.0 needs Java 17, Jakarta EE 11, JUnit 6 and Mockito 5 (see [Requirements](README.md#requirements)).
 
 ## Imports
 

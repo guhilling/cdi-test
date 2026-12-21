@@ -8,7 +8,7 @@
         <version>6.0.0-SNAPSHOT</version>
     </parent>
 
-    <!-- The code examples of the documentation (docs/ and README.md), as tests that run in the build. -->
+    <!-- The code examples of the documentation (doc/ and README.md), as tests that run in the build. -->
     <artifactId>docs-examples</artifactId>
 
     <properties>

@@ -1,0 +1,75 @@
+name: "Pages: Documentation site"
+
+# Builds the site from doc/ and README.md with .github/scripts/build-site.py, and publishes it to
+# GitHub Pages (cdi-test.hilling.de). The repository's Pages source has to be "GitHub Actions";
+# the custom domain is set there too, so the site needs no CNAME file.
+#
+# On a pull request only the build runs, as a check: the script's tests, then the site with its
+# link check. The deploy job runs only on main.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'doc/**'
+      - 'README.md'
+      - '.logos/**'
+      - '.github/scripts/**'
+      - '.github/workflows/pages.yml'
+  pull_request:
+    paths:
+      - 'doc/**'
+      - 'README.md'
+      - '.logos/**'
+      - '.github/scripts/**'
+      - '.github/workflows/pages.yml'
+  # The site is built from scratch every time, so a manual run is always safe; it is the way to
+  # publish again after a failed deployment.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Pages allows one deployment at a time, and a queued deployment must finish rather than be
+# cancelled. Pull requests get their own group, so that they never replace a waiting deployment.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the site generator's dependencies
+        run: pip install -r .github/scripts/requirements.txt
+
+      - name: Test the site generator
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
+
+      - name: Build the site
+        run: python3 .github/scripts/build-site.py _site
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to Pages
+    needs: build
+    # Only from main: the github-pages environment refuses other branches anyway. Skipping
+    # rather than failing lets a manual run on a branch check the build without a red run.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

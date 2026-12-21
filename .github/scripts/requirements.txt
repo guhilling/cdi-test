@@ -1,0 +1,4 @@
+# The site generator's dependencies (build-site.py), pinned so that the published pages do not
+# change because a transitive release did. Renovate keeps them current.
+markdown==3.11.4
+pymdown-extensions==12.3

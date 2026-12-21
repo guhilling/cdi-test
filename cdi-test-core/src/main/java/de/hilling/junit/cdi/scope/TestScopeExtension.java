@@ -13,7 +13,9 @@ import de.hilling.junit.cdi.util.ReflectionsUtils;
 
 import java.io.Serializable;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,6 +31,7 @@ public class TestScopeExtension implements Extension, Serializable {
     private static final    long                         serialVersionUID = 1L;
     private static final    Logger                         LOG            = LoggerFactory.getLogger(TestScopeExtension.class);
     private final transient Map<Class<?>, ActivatableTestImplementation> decoratedTypes = new HashMap<>();
+    private final transient Set<Class<?>>                                replaceableTypes = new HashSet<>();
 
     /**
      * Add contexts after bean discovery.
@@ -42,6 +45,15 @@ public class TestScopeExtension implements Extension, Serializable {
 
     ActivatableTestImplementation annotationsFor(Class<?> clazz) {
         return decoratedTypes.get(clazz);
+    }
+
+    /**
+     * @param clazz a class.
+     * @return true if the class was marked as {@link Replaceable}, so calls to its beans pass the
+     * {@link CallRedirectionInterceptor}.
+     */
+    boolean isReplaceable(Class<?> clazz) {
+        return replaceableTypes.contains(clazz);
     }
 
     /**
@@ -62,6 +74,7 @@ public class TestScopeExtension implements Extension, Serializable {
             decoratedTypes.put(pat.getAnnotatedType().getJavaClass(), new ActivatableAlternativeBuilder<>(pat).invoke());
         } else if (ReflectionsUtils.shouldProxyCdiType(javaClass)) {
             pat.configureAnnotatedType().add(Replaceable.Literal.INSTANCE);
+            replaceableTypes.add(javaClass);
         }
     }
 }

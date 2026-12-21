@@ -4,7 +4,10 @@ import jakarta.enterprise.context.spi.CreationalContext;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.extension.AfterAllCallback;
 import org.junit.jupiter.api.extension.AfterEachCallback;
@@ -19,6 +22,7 @@ import org.mockito.Mockito;
 import de.hilling.junit.cdi.annotations.ActivatableTestImplementation;
 import de.hilling.junit.cdi.lifecycle.LifecycleNotifier;
 import de.hilling.junit.cdi.scope.InvocationTargetManager;
+import de.hilling.junit.cdi.scope.TestSetupVerifier;
 import de.hilling.junit.cdi.scope.TestState;
 import de.hilling.junit.cdi.scope.context.TestContext;
 
@@ -32,7 +36,14 @@ import de.hilling.junit.cdi.scope.context.TestContext;
  */
 public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeAllCallback, AfterAllCallback, BeforeEachCallback, AfterEachCallback {
 
+    /**
+     * The unique id of the running test. cdi-test keeps the state of the running test in the container, which exists
+     * once per JVM, so only one test can run at a time.
+     */
+    private static final AtomicReference<String> RUNNING_TEST = new AtomicReference<>();
+
     private final InvocationTargetManager invocationTargetManager;
+    private final TestSetupVerifier       testSetupVerifier;
     private final ContextControlWrapper   contextControl = ContextControlWrapper.getInstance();
 
     private final LifecycleNotifier lifecycleNotifier;
@@ -43,6 +54,7 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
     public CdiTestJunitExtension() {
         invocationTargetManager = contextControl.getContextualReference(InvocationTargetManager.class);
         lifecycleNotifier = contextControl.getContextualReference(LifecycleNotifier.class);
+        testSetupVerifier = contextControl.getContextualReference(TestSetupVerifier.class);
     }
 
     @Override
@@ -50,15 +62,19 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
         // called again for every @Nested class; Mockito accepts a listener only once
         if (activeTestClasses++ == 0) {
             Mockito.framework()
-                    .addListener(invocationTargetManager);
+                    .addListener(invocationTargetManager)
+                    .addListener(testSetupVerifier);
         }
+        testSetupVerifier.clearMocksBeforeTest();
     }
 
     @Override
     public void afterAll(ExtensionContext context) {
+        testSetupVerifier.clearMocksBeforeTest();
         if (--activeTestClasses == 0) {
             Mockito.framework()
-                    .removeListener(invocationTargetManager);
+                    .removeListener(invocationTargetManager)
+                    .removeListener(testSetupVerifier);
         }
     }
 
@@ -70,32 +86,61 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
 
     @Override
     public void beforeEach(ExtensionContext context) {
+        String running = RUNNING_TEST.compareAndExchange(null, context.getUniqueId());
+        if (running != null) {
+            throw new CdiTestException("Test " + context.getUniqueId() + " started while test " + running + " is still"
+                                       + " running. cdi-test can run only one test at a time in a JVM, because all"
+                                       + " tests share one container. Do not let JUnit run these tests at the same"
+                                       + " time (junit.jupiter.execution.parallel.enabled); use several JVMs (forks)"
+                                       + " instead.");
+        }
         TestContext.activate();
         testEnvironment.setTestMethod(context.getRequiredTestMethod());
         testEnvironment.setTestName(context.getDisplayName());
+        // for a @Nested class also the enclosing instances, outermost first
+        List<Object> testInstances = context.getRequiredTestInstances().getAllInstances();
+        List<Class<?>> testClasses = new ArrayList<>();
+        for (Object instance : testInstances) {
+            testClasses.add(instance.getClass());
+        }
         lifecycleNotifier.notify(TestState.STARTING, context);
         contextControl.startContexts();
-        // for a @Nested class also the enclosing instances, outermost first
-        for (Object instance : context.getRequiredTestInstances().getAllInstances()) {
+        testSetupVerifier.testStarting(testClasses);
+        for (Object instance : testInstances) {
             testInstanceContexts.add(contextControl.inject(instance));
+            testSetupVerifier.testInstanceInjected(instance);
         }
+        Set<Class<?>> testImplementations = new LinkedHashSet<>();
         for (Field field : ReflectionSupport.findFields(testEnvironment.getTestClass(), this::isTestActivatable,
                                                         HierarchyTraversalMode.TOP_DOWN)) {
-            invocationTargetManager.activateAlternative(field.getType());
+            testImplementations.add(field.getType());
+        }
+        testSetupVerifier.verifyTestImplementations(testImplementations);
+        for (Class<?> testImplementation : testImplementations) {
+            invocationTargetManager.activateAlternative(testImplementation);
         }
         lifecycleNotifier.notify(TestState.STARTED, context);
     }
 
     @Override
     public void afterEach(ExtensionContext context) {
-        lifecycleNotifier.notify(TestState.FINISHING, context);
-        for (int i = testInstanceContexts.size() - 1; i >= 0; i--) {
-            testInstanceContexts.get(i).release();
+        if (!context.getUniqueId().equals(RUNNING_TEST.get())) {
+            // beforeEach refused to start this test, another one is running
+            return;
         }
-        testInstanceContexts.clear();
-        contextControl.stopContexts();
-        lifecycleNotifier.notify(TestState.FINISHED, context);
-        TestContext.deactivate();
+        try {
+            lifecycleNotifier.notify(TestState.FINISHING, context);
+            for (int i = testInstanceContexts.size() - 1; i >= 0; i--) {
+                testInstanceContexts.get(i).release();
+            }
+            testInstanceContexts.clear();
+            contextControl.stopContexts();
+            lifecycleNotifier.notify(TestState.FINISHED, context);
+            TestContext.deactivate();
+        } finally {
+            testSetupVerifier.testFinished();
+            RUNNING_TEST.set(null);
+        }
     }
 
     private boolean isTestActivatable(Field field) {

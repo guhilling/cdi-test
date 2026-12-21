@@ -304,6 +304,37 @@ If there is an ``@ActivatableTestImplementation`` there should also be something
 Yes! If you want to override a certain service in all of your tests you can use ``@GlobalTestImplementation``. This
 will _almost always_ be used, except if you override it with a mock.
 
+## Checks of the test set-up
+
+Some mistakes in the set-up of a test would let the test run in a different way than written, for example with the
+real bean instead of a mock, and the test might still pass. cdi-test reports these mistakes with a
+``CdiTestException`` that says what is wrong and what to do:
+
+* A mock that cannot replace the bean it is meant for. This is checked for mocks of a type that the test injects,
+  directly or through the beans injected into it:
+    * a mock of an interface or a superclass, while the bean injected for it has another class. Mock the class of the
+      bean instead.
+    * a mock of a bean that cannot be redirected: the class is final, has a public final method, has no public
+      constructor without parameters, is a nested class, is annotated with ``@BypassTestInterceptor`` or is in a
+      package that cdi-test never redirects (``java``, ``jakarta``, ``org.jboss`` and others).
+    * a mock created before the test started: in a field initializer, a constructor or a ``@BeforeAll`` method, or a
+      ``@Mock`` field when the ``MockitoExtension`` is registered before the ``CdiTestJunitExtension``.
+    * a mock of a bean for which the test also activates an ``@ActivatableTestImplementation``.
+
+  A mock of any other type, for example of a plain collaborator that is no bean, is not checked. Neither is a mock
+  that a producer method returns as a bean.
+* An ``@ActivatableTestImplementation`` that cannot take effect: it names no class to replace (it only implements an
+  interface and has no ``value()``), it names an interface, or it names a class that has no bean or whose bean cannot
+  be redirected. Two activated test implementations for the same bean are reported too.
+* In the test class:
+    * ``@PostConstruct`` and ``@PreDestroy`` methods, which are not called. Use ``@BeforeEach`` and ``@AfterEach``.
+    * static fields and methods annotated with ``@Inject``, which the container ignores.
+    * fields with an annotation that cdi-test turns into ``@Inject`` (for example ``@PersistenceContext`` in
+      cdi-test-jee), if the field was not injected. This happens in a test class that is not public, in a ``@Nested``
+      class and in a test class with a qualifier. Use ``@Inject`` instead.
+* Two tests running at the same time. All tests share one container, so cdi-test runs one test at a time in a JVM. Do
+  not enable parallel execution in JUnit; use several JVMs (forks) instead.
+
 ## Extending cdi-test
 
 For extensions based on cdi-test you mainly need the following classes:

@@ -50,7 +50,7 @@ public class Controller implements ControllerService {
 
     @Override
     public String getHorseProperty() {
-        return horseProperty.getName();
+        return horseProperty.name();
     }
 
 }

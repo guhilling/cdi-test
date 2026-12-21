@@ -23,7 +23,6 @@ public class LifecycleNotifier {
     private Event<Object> lifecycleEvent;
 
     public void notify(final TestState testCaseLifecycle, Object description) {
-        final ImmutableTestEvent.Builder anntationBuilder = ImmutableTestEvent.builder();
-        lifecycleEvent.select(anntationBuilder.value(testCaseLifecycle).build()).fire(description);
+        lifecycleEvent.select(TestEvent.Literal.of(testCaseLifecycle)).fire(description);
     }
 }

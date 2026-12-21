@@ -8,7 +8,6 @@ import jakarta.enterprise.util.AnnotationLiteral;
 
 import de.hilling.junit.cdi.CdiTestException;
 import de.hilling.junit.cdi.annotations.ActivatableTestImplementation;
-import de.hilling.junit.cdi.annotations.ImmutableActivatableTestImplementation;
 
 /**
  * Prepare activatable alternatives.
@@ -31,9 +30,7 @@ class ActivatableAlternativeBuilder<X> {
         AnnotatedTypeConfigurator<X> configureAnnotatedType = pat.configureAnnotatedType();
         if (implementation.value().length == 0) {
             configureAnnotatedType.remove(a -> a.annotationType().equals(ActivatableTestImplementation.class));
-            implementation = ImmutableActivatableTestImplementation.builder()
-                    .value(determineUniqueSuperclass())
-                    .build();
+            implementation = ActivatableTestImplementation.Literal.of(determineUniqueSuperclass());
             configureAnnotatedType.add(implementation);
         }
         configureAnnotatedType.add(new TypedLiteral() {

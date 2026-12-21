@@ -11,6 +11,6 @@ import jakarta.annotation.Priority;
 public class HorseConverter implements Converter<Horse> {
     @Override
     public Horse convert(String value) {
-        return ImmutableHorse.builder().name(value).build();
+        return new Horse(value);
     }
 }

@@ -5,8 +5,6 @@ import jakarta.inject.Scope;
 
 import java.lang.annotation.*;
 
-import org.immutables.value.Value;
-
 /**
  * Unit test scope valid for for the execution of one test.
  *
@@ -17,6 +15,5 @@ import org.immutables.value.Value;
 @Inherited
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.TYPE, ElementType.METHOD, ElementType.FIELD})
-@Value.Immutable
 public @interface TestScoped {
 }

@@ -48,11 +48,7 @@ public abstract class AbstractScopeContext implements Context, Serializable {
     private <T> T createNewInstance(final CreationalContext<T> creationalContext, Bean<T> bean) {
         LOG.debug("creating new bean of type {}", bean.getBeanClass());
         T instance = bean.create(creationalContext);
-        ImmutableCustomScopeInstance.Builder<T> builder = ImmutableCustomScopeInstance.builder();
-        builder.bean(bean)
-               .ctx(creationalContext)
-               .instance(instance);
-        getScopeContextHolder().putBean(builder.build());
+        getScopeContextHolder().putBean(new CustomScopeInstance<>(bean, creationalContext, instance));
         return instance;
     }
 

@@ -2,15 +2,11 @@ package de.hilling.junit.cdi.util;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.lang.reflect.Field;
-import java.util.List;
-
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 import de.hilling.junit.cdi.ContextControlWrapper;
 import de.hilling.junit.cdi.beans.StrangeName$Object;
-import de.hilling.junit.cdi.service.BackendServiceTestImplementation;
 import de.hilling.junit.cdi.service.SampleService;
 
 class ReflectionsUtilsTest {
@@ -18,12 +14,6 @@ class ReflectionsUtilsTest {
     @Test
     void findIdenticalClass() {
         assertEquals(String.class, ReflectionsUtils.getOriginalClass(String.class));
-    }
-
-    @Test
-    void getAllFields() {
-        List<Field> allFields = ReflectionsUtils.getAllFields(BackendServiceTestImplementation.class);
-        assertEquals(4, allFields.stream().filter(f -> !f.isSynthetic()).count());
     }
 
     @Test

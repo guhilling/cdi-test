@@ -111,20 +111,11 @@ public class ContextControlWrapper {
         return creationalContext;
     }
 
-    public <T> boolean hasNormalScope(Class<T> beanType, Annotation ... qualifiers) {
-        Class<? extends Annotation> bean = resolveBean(beanType, qualifiers).getScope();
-        return weldManager.isNormalScope(bean);
-    }
-
     public void startContexts() {
         contextControl.startContexts();
     }
 
     public void stopContexts() {
         contextControl.stopContexts();
-    }
-
-    public void addServices(Service... services) {
-        weld.addServices(services);
     }
 }

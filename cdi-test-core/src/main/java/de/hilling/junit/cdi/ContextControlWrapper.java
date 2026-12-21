@@ -11,7 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.jboss.weld.bean.AbstractClassBean;
-import org.jboss.weld.bootstrap.api.Service;
 import org.jboss.weld.construction.api.WeldCreationalContext;
 import org.jboss.weld.environment.se.Weld;
 import org.jboss.weld.environment.se.WeldContainer;

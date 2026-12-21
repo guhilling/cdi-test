@@ -206,7 +206,7 @@ cdi-test finds Mockito mocks by itself, because Mockito reports every new mock t
 frameworks, like MockK or EasyMock, have no such hook, so you tell cdi-test about their mocks yourself. cdi-test
 needs two things: the class of the bean to replace, and the object that receives the calls instead.
 
-``InvocationTargetManager`` does this with two methods:
+``InvocationTargetManager`` (package ``de.hilling.junit.cdi``) does this with two methods:
 
 * ``addMock(Class<T> beanClass, T mock)``: from now on, calls to the bean of ``beanClass`` go to ``mock``.
 * ``removeMock(Class<?> beanClass, Object mock)``: stop that again. You only need it to undo a mock within a test,

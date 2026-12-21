@@ -61,6 +61,16 @@ Using mocks:
 
 https://github.com/guhilling/cdi-test/blob/36a3302fa4cae9e66aa0c6fea369a2e92efba70c/cdi-test-core/src/test/java/de/hilling/junit/cdi/MockProxyTest.java#L16-L30
 
+## Moved classes in 6.0.0
+
+No package is in more than one jar any more, so the jars also work on the module path. Their module names are
+``de.hilling.junit.cdi.api``, ``de.hilling.junit.cdi.core``, ``de.hilling.junit.cdi.jpa`` and
+``de.hilling.junit.cdi.microprofile``.
+
+- ``InvocationTargetManager`` moved from ``de.hilling.junit.cdi.scope`` to ``de.hilling.junit.cdi``. Change the import.
+- Classes that only cdi-test itself uses are now in packages named ``internal``. Do not use them; they can change in
+  any release.
+
 ## Migration from cdi-test-jee
 
 The module ``cdi-test-jee`` is removed in 6.0.0. Use ``cdi-test-jpa`` instead, together with your JPA provider in

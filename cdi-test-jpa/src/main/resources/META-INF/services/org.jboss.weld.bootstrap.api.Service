@@ -1,2 +1,2 @@
-de.hilling.junit.cdi.jee.jpa.TestJpaInjectionServices
-de.hilling.junit.cdi.jee.jta.TestTransactionServices
+de.hilling.junit.cdi.jee.internal.jpa.TestJpaInjectionServices
+de.hilling.junit.cdi.jee.internal.jta.TestTransactionServices

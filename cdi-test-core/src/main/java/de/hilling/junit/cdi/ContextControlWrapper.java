@@ -18,6 +18,7 @@ import org.jboss.weld.environment.se.WeldContainer;
 import org.jboss.weld.manager.api.WeldManager;
 
 import de.hilling.junit.cdi.annotations.BypassTestInterceptor;
+import de.hilling.junit.cdi.internal.ContextControl;
 
 /**
  * Singleton for booting the container and starting and stopping the standard CDI contexts.

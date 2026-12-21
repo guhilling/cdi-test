@@ -20,11 +20,10 @@ import org.junit.platform.commons.support.ReflectionSupport;
 import org.mockito.Mockito;
 
 import de.hilling.junit.cdi.annotations.ActivatableTestImplementation;
-import de.hilling.junit.cdi.lifecycle.LifecycleNotifier;
-import de.hilling.junit.cdi.scope.InvocationTargetManager;
-import de.hilling.junit.cdi.scope.TestSetupVerifier;
+import de.hilling.junit.cdi.internal.lifecycle.LifecycleNotifier;
+import de.hilling.junit.cdi.internal.scope.TestSetupVerifier;
+import de.hilling.junit.cdi.internal.scope.context.TestContext;
 import de.hilling.junit.cdi.scope.TestState;
-import de.hilling.junit.cdi.scope.context.TestContext;
 
 /**
  * JUnit 5 extension for cdi lifecycle management and injection into test cases. Detailed documentation available at <a

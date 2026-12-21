@@ -1,0 +1,65 @@
+# Release notes
+
+## 6.0.0 (not released yet)
+
+6.0.0 is a clean-up release. It raises the platform, removes one module and changes several things that silently
+went wrong before. Most projects need the changes under "What you have to do".
+
+### Requirements
+
+- Java 17 or newer (built and tested on 17, 21 and 25).
+- Jakarta EE 11: CDI 4.1 with Weld 6, Jakarta Persistence 3.2 with Hibernate 7 or EclipseLink 5.
+- MicroProfile Config 3.1 with SmallRye Config 4.
+- JUnit 6, Mockito 5.
+
+Projects on Jakarta EE 9 or 10 stay on cdi-test 5.0.x.
+
+### What you have to do
+
+- **`cdi-test-jee` is removed.** Use `cdi-test-jpa`. The README section "Migration from cdi-test-jee" says what
+  differs: JTA is included, `EntityManagerResourcesProvider` is gone, resource-local units get no transaction per test.
+- **Changed imports:**
+  - `de.hilling.junit.cdi.scope.InvocationTargetManager` → `de.hilling.junit.cdi.InvocationTargetManager`
+  - `de.hilling.junit.cdi.jee.jpa.DatabaseCleaner` → `de.hilling.junit.cdi.jpa.DatabaseCleaner`
+- **Logging:** cdi-test logs through SLF4J and no longer configures `java.util.logging`. Add an SLF4J backend to
+  your tests if you want to see its messages.
+- **Test classes:** the container now injects into the instance that JUnit creates. `@PostConstruct` and
+  `@PreDestroy` methods of a test class no longer run; use `@BeforeEach` and `@AfterEach`. `@Nested` test classes
+  work. `TestEnvironment.getCdiInstance()` is deprecated; it returns the test instance.
+- **Set-up mistakes are reported.** A test now fails with a `CdiTestException` that says what is wrong where a
+  mistake was ignored before, for example: a mock of an interface while the bean has another class, a mock of a bean
+  that cannot be replaced, a test implementation that cannot take effect, `@PostConstruct` on a test class, a static
+  `@Inject` field, two tests running at the same time in one JVM. The list is in the documentation.
+- **Persistence (`cdi-test-jpa`):**
+  - The injected `EntityManager` belongs to the JTA transaction, or to the thread if there is none. Its first-level
+    cache is no longer shared between transactions or threads, and `close()` on it throws.
+  - The database is cleaned when a test starts, for every persistence unit that is injected somewhere, not at the
+    first use of an `EntityManager`. A `DatabaseCleaner` that throws fails the test.
+  - One `EntityManagerFactory` per unit lives for the whole test run. A `create-drop` unit no longer gets a new
+    schema for each test.
+  - The cleaner gets its connection through `EntityManager.runWithConnection`; the `ConnectionWrapper` classes are
+    gone. JTA units with EclipseLink are not supported.
+- **Dependencies that no longer arrive through cdi-test:** JAXB (API and runtime), `jakarta.persistence-api` through
+  `cdi-test-core`. Declare them yourself if you use them.
+
+### Internal classes
+
+Classes that only cdi-test itself uses moved into packages named `internal` and can change in any release. This
+includes four classes that were public but not documented: `ContextControl`, `TestInformation`,
+`TestEntityResources` and `TestScopedConfiguration`. If you use one of them, please open an issue: the move will be
+reverted for classes that turn out to be in use.
+
+The generated `Immutable…` classes (for example `ImmutableTestEvent`) are gone. Use `TestEvent.Literal.of(…)`,
+`ActivatableTestImplementation.Literal.of(…)`, or CDI's `AnnotationLiteral` for the other annotations.
+
+The artifact `de.hilling.junit.cdi:docs` is no longer published.
+
+### New
+
+- The jars work on the module path. Module names: `de.hilling.junit.cdi.api`, `de.hilling.junit.cdi.core`,
+  `de.hilling.junit.cdi.jpa`, `de.hilling.junit.cdi.microprofile`.
+- Several mocks of one type in a test are allowed.
+- `InvocationTargetManager.addMock` and `removeMock` register replacements made by another mocking framework or
+  written by hand (see "Using another mocking framework" in the documentation).
+- `@ConfigPropertyValue` values are applied before the test class and its dependent beans are injected.
+- Database cleaning works with EclipseLink and with resource-local units.

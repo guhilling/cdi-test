@@ -36,7 +36,18 @@ jobs:
       with:
         distribution: temurin
         java-version: 25
-        cache: maven
+
+    # Read-only: the cache is saved by the JDK 17 job of maven.yml.
+    - name: Restore Maven repository
+      uses: actions/cache/restore@v5
+      with:
+        path: ~/.m2/repository
+        key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+        # The second prefix lets the first runs reuse the old setup-java caches;
+        # remove it once those are gone (unused caches expire after 7 days).
+        restore-keys: |
+          maven-${{ runner.os }}-
+          setup-java-${{ runner.os }}-x64-maven-
 
     # Initializes the CodeQL tools for scanning.
     - name: Initialize CodeQL

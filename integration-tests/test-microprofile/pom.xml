@@ -33,11 +33,6 @@
 
         <dependency>
             <groupId>de.hilling.junit.cdi</groupId>
-            <artifactId>cdi-test-jee</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>de.hilling.junit.cdi</groupId>
             <artifactId>cdi-test-microprofile</artifactId>
             <scope>test</scope>
         </dependency>

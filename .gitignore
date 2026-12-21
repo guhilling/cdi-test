@@ -12,3 +12,8 @@
 **/target
 
 atlassian-ide-plugin.xml
+
+__pycache__
+
+# The site that .github/scripts/build-site.py builds
+_site

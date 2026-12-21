@@ -2,7 +2,7 @@
 
 In about ten minutes you write four tests for a small application: a registration that sends a welcome mail, and a
 repository that stores members in a database. Every test on this page runs in the build of cdi-test; the code is in
-[integration-tests/docs-examples](https://github.com/guhilling/cdi-test/tree/main/integration-tests/docs-examples).
+[integration-tests/docs-examples](../integration-tests/docs-examples).
 
 ## Set-up
 

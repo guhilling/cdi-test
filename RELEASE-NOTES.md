@@ -4,7 +4,7 @@
 
 6.0.0 is a clean-up release. It raises the platform, removes one module and changes several things that silently
 went wrong before. Most projects need the changes under "What you have to do"; the
-[migration guide](docs/migration.md) says how to make them.
+[migration guide](doc/migration.md) says how to make them.
 
 ### Requirements
 
@@ -17,7 +17,7 @@ Projects on Jakarta EE 9 or 10 stay on cdi-test 5.0.x.
 
 ### What you have to do
 
-- **`cdi-test-jee` is removed.** Use `cdi-test-jpa`. The [migration guide](docs/migration.md) says what differs:
+- **`cdi-test-jee` is removed.** Use `cdi-test-jpa`. The [migration guide](doc/migration.md) says what differs:
   JTA is included, `EntityManagerResourcesProvider` is gone, resource-local units get no transaction per test.
 - **Changed imports:**
   - `de.hilling.junit.cdi.scope.InvocationTargetManager` → `de.hilling.junit.cdi.InvocationTargetManager`
@@ -38,7 +38,7 @@ Projects on Jakarta EE 9 or 10 stay on cdi-test 5.0.x.
   of a bean from a producer, or of a bean that cannot be redirected; a test implementation that cannot take effect;
   `@PostConstruct` on a test class; a static `@Inject` field; two tests running at the same time in one JVM. Only mocks
   in fields and mocks given to `addMock` are checked, so a mock that is only a value is never reported. The list is in
-  [Mocks and test implementations](docs/mocks.md).
+  [Mocks and test implementations](doc/mocks.md).
 - **Persistence (`cdi-test-jpa`):**
   - The injected `EntityManager` belongs to the JTA transaction, or to the thread if there is none. Its first-level
     cache is no longer shared between transactions or threads, and `close()` on it throws.
@@ -111,7 +111,7 @@ The artifact `de.hilling.junit.cdi:docs` is no longer published.
   `de.hilling.junit.cdi.jpa`, `de.hilling.junit.cdi.microprofile`.
 - Several mocks of one type in a test are allowed.
 - `InvocationTargetManager.addMock` and `removeMock` register replacements made by another mocking framework or
-  written by hand (see [Extending cdi-test](docs/extending.md)). Like a mock in a field, `addMock`
+  written by hand (see [Extending cdi-test](doc/extending.md)). Like a mock in a field, `addMock`
   accepts an interface or a superclass of the bean class.
 - More beans can be replaced by a mock or a test implementation: nested classes, classes whose name contains `$`, and
   classes without a public constructor, if they have a constructor without parameters or with `@Inject` that is not

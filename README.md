@@ -3,7 +3,7 @@
 [![Coverage (Sonar)](https://sonarcloud.io/api/project_badges/measure?project=de.hilling.junit.cdi%3Acdi-test&metric=coverage)](https://sonarcloud.io/dashboard?id=de.hilling.junit.cdi%3Acdi-test)
 [![Status (Sonar)](https://sonarcloud.io/api/project_badges/measure?project=de.hilling.junit.cdi%3Acdi-test&metric=alert_status)](https://sonarcloud.io/dashboard?id=de.hilling.junit.cdi%3Acdi-test)
 [![Maintainability (Sonar)](https://sonarcloud.io/api/project_badges/measure?project=de.hilling.junit.cdi%3Acdi-test&metric=sqale_rating)](https://sonarcloud.io/dashboard?id=de.hilling.junit.cdi%3Acdi-test)
-[![Maven Central](https://img.shields.io/maven-central/v/de.hilling.junit.cdi/cdi-test.svg)](http://search.maven.org/#search|gav|1|g:"de.hilling.junit.cdi"%20AND%20a:"cdi-test")
+[![Maven Central](https://img.shields.io/maven-central/v/de.hilling.junit.cdi/cdi-test.svg)](https://central.sonatype.com/artifact/de.hilling.junit.cdi/cdi-test-core)
 
 # cdi-test
 
@@ -21,9 +21,11 @@ changing the code of the application.
 </dependency>
 ```
 
-- [Documentation](https://cdi-test.hilling.de), also in [docs](docs/index.md): start with the
-  [tutorial](docs/tutorial.md).
-- [Migration to 6.0.0](docs/migration.md) and [release notes](RELEASE-NOTES.md)
+The documentation is at [cdi-test.hilling.de](https://cdi-test.hilling.de), built from the folder
+[doc](doc/README.md).
+
+- Start with the [tutorial](doc/tutorial.md).
+- [Migration to 6.0.0](doc/migration.md) and [release notes](RELEASE-NOTES.md)
 - [Contributing](CONTRIBUTING.md)
 
 cdi-test is licensed under the [Apache License, Version 2.0](LICENSE).

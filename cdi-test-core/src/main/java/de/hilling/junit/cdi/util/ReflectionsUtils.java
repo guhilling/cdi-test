@@ -1,6 +1,5 @@
 package de.hilling.junit.cdi.util;
 
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -94,9 +93,6 @@ public final class ReflectionsUtils {
         if (javaClass.isEnum()) {
             return false;
         }
-        if (javaClass.isPrimitive()) {
-            return false;
-        }
         if (Modifier.isFinal(javaClass.getModifiers())) {
             return false;
         }
@@ -122,14 +118,11 @@ public final class ReflectionsUtils {
 
     public static <X> boolean hasPublicConstructor(Class<X> javaClass) {
         try {
-            Constructor<X> constructor = javaClass.getConstructor();
-            if (!Modifier.isPublic(constructor.getModifiers())) {
-                return false;
-            }
+            javaClass.getConstructor();
+            return true;
         } catch (NoSuchMethodException e) {
             return false;
         }
-        return true;
     }
 
     public static void copyField(Object source, Object target, Field field) {

@@ -11,6 +11,10 @@
     <name>cdi-test microprofile-config extension</name>
     <artifactId>cdi-test-microprofile</artifactId>
 
+    <properties>
+        <automatic-module-name>de.hilling.junit.cdi.microprofile</automatic-module-name>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>org.eclipse.microprofile.config</groupId>

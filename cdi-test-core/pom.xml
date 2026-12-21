@@ -11,6 +11,10 @@
     <name>cdi-test core</name>
     <artifactId>cdi-test-core</artifactId>
 
+    <properties>
+        <automatic-module-name>de.hilling.junit.cdi.core</automatic-module-name>
+    </properties>
+
     <packaging>jar</packaging>
 
     <licenses>

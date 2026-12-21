@@ -22,6 +22,7 @@ public class TestJpaInjectionServices implements JpaInjectionServices {
             throw new CdiTestException("no @PersistenceContext annotation found on injection point " + injectionPoint);
         }
         String persistenceUnit = resolveUnitName(persistenceContext);
+        PersistenceUnits.getInstance().register(persistenceUnit);
         return new EntityManagerResourceFactory(persistenceUnit);
     }
 
@@ -33,6 +34,7 @@ public class TestJpaInjectionServices implements JpaInjectionServices {
             throw new CdiTestException("no @PersistenceUnit annotation found on injection point " + injectionPoint);
         }
         String unitName = resolveUnitName(persistenceUnit);
+        PersistenceUnits.getInstance().register(unitName);
         return new EntityManagerFactoryResourceFactory(unitName);
     }
 
@@ -52,8 +54,11 @@ public class TestJpaInjectionServices implements JpaInjectionServices {
         }
     }
 
+    /**
+     * Called by Weld when the container shuts down.
+     */
     @Override
     public void cleanup() {
-        // not needed
+        PersistenceUnits.getInstance().closeAll();
     }
 }

@@ -8,6 +8,7 @@ import jakarta.persistence.PersistenceUnit;
 
 import org.jboss.weld.injection.spi.JpaInjectionServices;
 import org.jboss.weld.injection.spi.ResourceReferenceFactory;
+import org.jboss.weld.injection.spi.helpers.SimpleResourceReference;
 
 import de.hilling.junit.cdi.CdiTestException;
 
@@ -23,7 +24,9 @@ public class TestJpaInjectionServices implements JpaInjectionServices {
         }
         String persistenceUnit = resolveUnitName(persistenceContext);
         PersistenceUnits.getInstance().register(persistenceUnit);
-        return new EntityManagerResourceFactory(persistenceUnit);
+        // the same stateless proxy everywhere; the EntityManagers behind it are closed by TestEntityResources
+        EntityManager entityManager = TransactionScopedEntityManager.create(persistenceUnit);
+        return () -> new SimpleResourceReference<>(entityManager);
     }
 
     @Override
@@ -35,7 +38,8 @@ public class TestJpaInjectionServices implements JpaInjectionServices {
         }
         String unitName = resolveUnitName(persistenceUnit);
         PersistenceUnits.getInstance().register(unitName);
-        return new EntityManagerFactoryResourceFactory(unitName);
+        // one factory per unit for the whole run; releasing the injection must not close it
+        return () -> new SimpleResourceReference<>(PersistenceUnits.getInstance().factory(unitName));
     }
 
     private String resolveUnitName(PersistenceUnit persistenceUnit) {

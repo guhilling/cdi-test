@@ -38,7 +38,19 @@ jobs:
       with:
         distribution: temurin
         java-version: ${{ matrix.java }}
-        cache: maven
+    # A changed pom.xml must not mean an empty local repository: fall back to the
+    # newest older cache and download only what is new.
+    - name: Restore Maven repository
+      id: maven-cache
+      uses: actions/cache/restore@v5
+      with:
+        path: ~/.m2/repository
+        key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+        # The second prefix lets the first runs reuse the old setup-java caches;
+        # remove it once those are gone (unused caches expire after 7 days).
+        restore-keys: |
+          maven-${{ runner.os }}-
+          setup-java-${{ runner.os }}-x64-maven-
     - name: Maven Build JDK ${{ matrix.java }}
       run: mvn -B package --file pom.xml -DskipTests
     - name: Maven Test with Sonar JDK ${{ matrix.java }}
@@ -47,3 +59,11 @@ jobs:
     - name: Maven Test JDK ${{ matrix.java }} (Pull Request)
       if: ${{ env.SONAR_TOKEN == '' }}
       run: mvn -B test --file pom.xml
+    # Only the JDK 17 job saves the cache: it runs the most goals (jacoco:report,
+    # sonar:sonar), so its repository holds what every other job needs.
+    - name: Save Maven repository
+      if: ${{ matrix.java == '17' && steps.maven-cache.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@v5
+      with:
+        path: ~/.m2/repository
+        key: ${{ steps.maven-cache.outputs.cache-primary-key }}

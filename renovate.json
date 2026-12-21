@@ -8,6 +8,11 @@
       "matchUpdateTypes": ["minor", "patch"],
       "matchCurrentVersion": "!/^0/",
       "automerge": true
+    },
+    {
+      "description": "Weld 7 implements CDI 5.0 (Jakarta EE 12). Lift this when the project moves to the Jakarta EE 12 BOM.",
+      "matchPackageNames": ["org.jboss.weld:weld-core-bom"],
+      "allowedVersions": "<7"
     }
   ]
 }

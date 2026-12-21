@@ -40,9 +40,11 @@ cdi-test is targeted at running unit, component and integration tests at scale. 
 - CDI 4.0 with [Weld](http://weld.cdi-spec.org) 5.1
 - Java 17+ (tested with the long-term versions 17, 21 and 25)
 - [Jakarta EE 10](https://jakarta.ee/release/10/)
-  - Includes using EJBs with some restrictions. Injection and creation of ``@Stateful`` and ``@Stateless`` ejbs.
-  - Supports JPA even with multiple persistence units. Inject EntityManager
-   via ``@Inject`` or ``@PersistenceContext``.
+  - Includes using EJBs with some restrictions (module ``cdi-test-jpa``). Injection and creation of ``@Stateful``,
+    ``@Stateless`` and ``@Singleton`` ejbs.
+  - Supports JPA with JTA (Narayana) and resource-local units, also several units in one test, with Hibernate or
+    EclipseLink (module ``cdi-test-jpa``). Inject the EntityManager via ``@PersistenceContext``, or via ``@Inject``
+    with a producer field (see [Migration from cdi-test-jee](#migration-from-cdi-test-jee)).
   - Jakarta EE 9 is no longer supported. Projects on Jakarta EE 9 stay on cdi-test 5.0.x or 4.x,
     projects still using the ``javax`` namespace on 3.x.
 - [JUnit](https://junit.org) Jupiter
@@ -58,6 +60,49 @@ https://github.com/guhilling/cdi-test/blob/36a3302fa4cae9e66aa0c6fea369a2e92efba
 Using mocks:
 
 https://github.com/guhilling/cdi-test/blob/36a3302fa4cae9e66aa0c6fea369a2e92efba70c/cdi-test-core/src/test/java/de/hilling/junit/cdi/MockProxyTest.java#L16-L30
+
+## Migration from cdi-test-jee
+
+The module ``cdi-test-jee`` is removed in 6.0.0. Use ``cdi-test-jpa`` instead, together with your JPA provider in
+test scope as before:
+
+```xml
+<dependency>
+    <groupId>de.hilling.junit.cdi</groupId>
+    <artifactId>cdi-test-jpa</artifactId>
+    <version>${cdi-test.version}</version>
+    <scope>test</scope>
+</dependency>
+```
+
+What is different:
+
+- **JTA is there.** ``cdi-test-jpa`` brings Narayana. Without ``@Transactional`` on the test, every test runs in a
+  JTA transaction that is committed when the test ends (rolled back if it is marked rollback-only). With
+  ``@Transactional(TxType.NEVER)`` on the test class or method no transaction is started. ``UserTransaction`` and
+  ``@Transactional`` on your beans work.
+- **No ``EntityManagerResourcesProvider``.** Inject with ``@PersistenceContext(unitName = "...")`` and
+  ``@PersistenceUnit(unitName = "...")``. If your code injects the EntityManager with ``@Inject``, replace your
+  producer method by a producer field (add a qualifier for a second unit):
+  ```java
+  @ApplicationScoped
+  public class EntityManagerProducer {
+      @Produces
+      @PersistenceContext(unitName = "my-unit")
+      private EntityManager entityManager;
+  }
+  ```
+  ``@PersistenceContext`` is no longer turned into ``@Inject``, so producers that served ``@PersistenceContext``
+  fields are not used any more.
+- **Resource-local units get no transaction.** ``cdi-test-jee`` began a resource-local transaction for every test and
+  committed it at the end. ``cdi-test-jpa`` does not: a unit with ``transaction-type="RESOURCE_LOCAL"`` gets one
+  EntityManager per thread, and you begin and commit with ``entityManager.getTransaction()`` in the test or in your
+  code. In Java SE a unit without ``transaction-type`` is resource-local. To use the JTA transaction of the test
+  instead, set ``transaction-type="JTA"`` (with Hibernate also ``hibernate.transaction.jta.platform=Narayana``).
+- **``DatabaseCleaner``** keeps its name and package (``de.hilling.junit.cdi.jee.jpa``). It runs when each test starts,
+  for every unit used by a ``@PersistenceContext`` or ``@PersistenceUnit`` injection point, and gets the connection
+  through ``EntityManager.runWithConnection`` (Jakarta Persistence 3.2, so Hibernate 7 or EclipseLink 5). The
+  ``ConnectionWrapper`` classes are gone. A cleaner that throws fails the test.
 
 # In-depth Documentation
 See the [Documentation on github pages](https://cdi-test.hilling.de).

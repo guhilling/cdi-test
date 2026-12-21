@@ -37,16 +37,17 @@ cdi-test is targeted at running unit, component and integration tests at scale. 
 
 ## Compatibility
 
-- CDI 4.0 with [Weld](http://weld.cdi-spec.org) 5.1
+- CDI 4.1 with [Weld](http://weld.cdi-spec.org) 6
 - Java 17+ (tested with the long-term versions 17, 21 and 25)
-- [Jakarta EE 10](https://jakarta.ee/release/10/)
+- [Jakarta EE 11](https://jakarta.ee/release/11/)
   - Includes using EJBs with some restrictions (module ``cdi-test-jpa``). Injection and creation of ``@Stateful``,
     ``@Stateless`` and ``@Singleton`` ejbs.
   - Supports JPA with JTA (Narayana) and resource-local units, also several units in one test, with Hibernate or
     EclipseLink (module ``cdi-test-jpa``). Inject the EntityManager via ``@PersistenceContext``, or via ``@Inject``
     with a producer field (see [Migration from cdi-test-jee](#migration-from-cdi-test-jee)).
-  - Jakarta EE 9 is no longer supported. Projects on Jakarta EE 9 stay on cdi-test 5.0.x or 4.x,
-    projects still using the ``javax`` namespace on 3.x.
+  - Tested with Hibernate 7 and EclipseLink 5 (Jakarta Persistence 3.2).
+  - Projects on Jakarta EE 9 or 10 stay on cdi-test 5.0.x or 4.x, projects still using the ``javax`` namespace
+    on 3.x.
 - [JUnit](https://junit.org) Jupiter
 - [Microprofile Config](https://github.com/eclipse/microprofile-config) 3.x
   - Supports injecting test specific properties using annotations.

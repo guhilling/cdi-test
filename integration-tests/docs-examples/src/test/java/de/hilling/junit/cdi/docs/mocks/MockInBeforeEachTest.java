@@ -11,7 +11,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-// tag::class[]
 @ExtendWith(CdiTestJunitExtension.class)
 class MockInBeforeEachTest {
 
@@ -20,10 +19,12 @@ class MockInBeforeEachTest {
 
     private MailSender mailSender;
 
+    // tag::method[]
     @BeforeEach
     void createMock() {
         mailSender = mock(MailSender.class);
     }
+    // end::method[]
 
     @Test
     void sendsWelcomeMail() {
@@ -32,4 +33,3 @@ class MockInBeforeEachTest {
         verify(mailSender).send("ada@example.com", "Welcome, Ada!");
     }
 }
-// end::class[]

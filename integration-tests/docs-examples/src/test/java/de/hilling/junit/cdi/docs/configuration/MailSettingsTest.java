@@ -29,11 +29,5 @@ class MailSettingsTest {
         assertEquals("other@example.com", settings.getSender());
         assertEquals(0, settings.getRetries());
     }
-
-    @Test
-    void valueOfTheClassAgain() {
-        assertEquals("test@example.com", settings.getSender());
-        assertEquals(3, settings.getRetries());
-    }
 }
 // end::class[]

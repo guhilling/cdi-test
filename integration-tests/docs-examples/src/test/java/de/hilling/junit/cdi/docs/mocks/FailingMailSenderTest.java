@@ -8,7 +8,9 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-// tag::class[]
+/**
+ * Uses the test implementation {@link FailingMailSender} of docs/mocks.md.
+ */
 @ExtendWith(CdiTestJunitExtension.class)
 class FailingMailSenderTest {
 
@@ -23,4 +25,3 @@ class FailingMailSenderTest {
         assertThrows(IllegalStateException.class, () -> registration.register("Ada", "ada@example.com"));
     }
 }
-// end::class[]

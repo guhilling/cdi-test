@@ -10,19 +10,22 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-// tag::class[]
+/**
+ * Statements of docs/scopes.md: application scoped and test scoped beans are new in each test, test suite scoped
+ * beans are kept.
+ */
 @ExtendWith(CdiTestJunitExtension.class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class ScopesTest {
 
     @Inject
-    private Counter counter;          // @ApplicationScoped
+    private Counter counter;
 
     @Inject
-    private TestCounter testCounter;  // @TestScoped
+    private TestCounter testCounter;
 
     @Inject
-    private RunCounter runCounter;    // @TestSuiteScoped
+    private RunCounter runCounter;
 
     @Test
     @Order(1)
@@ -40,4 +43,3 @@ class ScopesTest {
         assertEquals(2, runCounter.increment());
     }
 }
-// end::class[]

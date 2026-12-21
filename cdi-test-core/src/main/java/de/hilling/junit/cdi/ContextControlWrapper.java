@@ -1,6 +1,7 @@
 package de.hilling.junit.cdi;
 
 import jakarta.enterprise.context.spi.CreationalContext;
+import jakarta.enterprise.inject.spi.InjectionPoint;
 import jakarta.enterprise.inject.spi.InjectionTarget;
 import jakarta.enterprise.inject.spi.Bean;
 
@@ -83,18 +84,35 @@ public class ContextControlWrapper {
     @SuppressWarnings({ "unchecked" })
     public <T> CreationalContext<T> inject(T instance) {
         Class<T> type = (Class<T>) instance.getClass();
-        Bean<T> bean = resolveBean(type, new Annotation[0]);
-        InjectionTarget<T> injectionTarget;
-        if (bean instanceof AbstractClassBean) {
-            injectionTarget = ((AbstractClassBean<T>) bean).getProducer();
-        } else {
-            bean = null;
-            injectionTarget = weldManager.getInjectionTargetFactory(weldManager.createAnnotatedType(type))
-                                         .createInjectionTarget(null);
-        }
+        Bean<T> bean = classBean(type);
         CreationalContext<T> creationalContext = weldManager.createCreationalContext(bean);
-        injectionTarget.inject(instance, creationalContext);
+        injectionTarget(type, bean).inject(instance, creationalContext);
         return creationalContext;
+    }
+
+    /**
+     * The injection points that {@link #inject(Object)} fills for an instance of the given class.
+     *
+     * @param type class of the instance.
+     * @return its injection points.
+     */
+    public <T> Set<InjectionPoint> getInjectionPoints(Class<T> type) {
+        return injectionTarget(type, classBean(type)).getInjectionPoints();
+    }
+
+    private <T> Bean<T> classBean(Class<T> type) {
+        Bean<T> bean = resolveBean(type, new Annotation[0]);
+        return bean instanceof AbstractClassBean ? bean : null;
+    }
+
+    @SuppressWarnings({ "unchecked" })
+    private <T> InjectionTarget<T> injectionTarget(Class<T> type, Bean<T> classBean) {
+        if (classBean != null) {
+            return ((AbstractClassBean<T>) classBean).getProducer();
+        } else {
+            return weldManager.getInjectionTargetFactory(weldManager.createAnnotatedType(type))
+                              .createInjectionTarget(null);
+        }
     }
 
     public void startContexts() {

@@ -11,7 +11,9 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import de.hilling.junit.cdi.CdiTestException;
 
@@ -33,6 +35,22 @@ public class AnnotationReplacementHolder {
      */
     Map<Class<? extends Annotation>, Annotation> getReplacementMap() {
         return replacementMap;
+    }
+
+    /**
+     * The annotations that are replaced by the given one, for example those turned into {@code @Inject}.
+     *
+     * @param replacement type of the replacement annotation.
+     * @return the annotations replaced by it, possibly empty.
+     */
+    public Set<Class<? extends Annotation>> annotationsReplacedBy(Class<? extends Annotation> replacement) {
+        Set<Class<? extends Annotation>> result = new HashSet<>();
+        for (Map.Entry<Class<? extends Annotation>, Annotation> entry : replacementMap.entrySet()) {
+            if (entry.getValue().annotationType().equals(replacement)) {
+                result.add(entry.getKey());
+            }
+        }
+        return result;
     }
 
     AnnotationReplacementHolder(String annotationResourceName) {

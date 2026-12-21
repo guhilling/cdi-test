@@ -18,7 +18,22 @@ public class H2DatabaseCleaner implements DatabaseCleaner {
 
     public static final String USER_TABLE_IDENTIFIER = "TABLE";
 
+    private static volatile SQLException failure;
+
+    /**
+     * Let every following run fail with the given exception.
+     *
+     * @param exception exception to throw, {@code null} to clean again.
+     */
+    static void failWith(SQLException exception) {
+        failure = exception;
+    }
+
     public void run(Connection connection) throws SQLException {
+        SQLException exception = failure;
+        if (exception != null) {
+            throw exception;
+        }
         DatabaseMetaData metaData = connection.getMetaData();
         ResultSet tables = metaData.getTables(null, "PUBLIC", null, new String[]{USER_TABLE_IDENTIFIER});
         while (tables.next()) {

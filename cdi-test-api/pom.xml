@@ -12,6 +12,10 @@
 
     <artifactId>cdi-test-api</artifactId>
 
+    <properties>
+        <automatic-module-name>de.hilling.junit.cdi.api</automatic-module-name>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>jakarta.enterprise</groupId>

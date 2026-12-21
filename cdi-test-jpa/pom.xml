@@ -12,6 +12,7 @@
     <artifactId>cdi-test-jpa</artifactId>
 
     <properties>
+        <automatic-module-name>de.hilling.junit.cdi.jpa</automatic-module-name>
         <version.narayana>7.3.4.Final</version.narayana>
     </properties>
 

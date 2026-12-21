@@ -19,6 +19,7 @@ import jakarta.transaction.Transactional;
 import jakarta.transaction.UserTransaction;
 
 import java.sql.Connection;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -148,7 +149,7 @@ public class TestEntityResources {
      */
     protected void startTransactions(@Observes @TestEvent(TestState.STARTED) ExtensionContext description) {
         cleanDatabase();
-        if(getTxBehaviour(description) == Transactional.TxType.REQUIRES_NEW) {
+        if (runsInTransaction(description)) {
             try {
                 userTransaction.begin();
             } catch (NotSupportedException | SystemException e) {
@@ -242,7 +243,7 @@ public class TestEntityResources {
     }
 
     private void finishTransaction(ExtensionContext description) {
-        if(getTxBehaviour(description) == Transactional.TxType.REQUIRES_NEW) {
+        if (runsInTransaction(description)) {
             try {
                 final int status = userTransaction.getStatus();
                 if(status == Status.STATUS_ACTIVE) {
@@ -252,7 +253,7 @@ public class TestEntityResources {
                     LOG.debug("Rolling back TX marked as rollback");
                     userTransaction.rollback();
                 } else if (status == Status.STATUS_NO_TRANSACTION) {
-                    LOG.warn("No TX active though REQUIRES_NEW was set");
+                    LOG.warn("No transaction active at the end of the test, though the test runs in one");
                 }
             } catch (SystemException | RollbackException | HeuristicMixedException |
                      HeuristicRollbackException e) {
@@ -288,18 +289,45 @@ public class TestEntityResources {
         }
     }
 
-    private Transactional.TxType getTxBehaviour(ExtensionContext description) {
-        Transactional classAnnotation = description.getRequiredTestMethod().getAnnotation(Transactional.class);
-        Transactional methodAnnotation = description.getRequiredTestClass().getAnnotation(Transactional.class);
-        if(methodAnnotation != null) {
-            return methodAnnotation.value();
-        } else {
-            if(classAnnotation == null) {
-                return Transactional.TxType.REQUIRES_NEW;
-            } else {
-                return classAnnotation.value();
+    /**
+     * Whether the test runs in a transaction that cdi-test begins and finishes, read from {@link Transactional} as
+     * Jakarta Transactions reads it: {@code REQUIRED}, {@code REQUIRES_NEW} and {@code MANDATORY} mean yes,
+     * {@code SUPPORTS}, {@code NOT_SUPPORTED} and {@code NEVER} mean no. Without an annotation the test runs in a
+     * transaction.
+     *
+     * @param description the context of the test.
+     * @return true if cdi-test begins a transaction for the test.
+     */
+    private static boolean runsInTransaction(ExtensionContext description) {
+        Transactional annotation = findTransactional(description);
+        if (annotation == null) {
+            return true;
+        }
+        return switch (annotation.value()) {
+            case REQUIRED, REQUIRES_NEW, MANDATORY -> true;
+            case SUPPORTS, NOT_SUPPORTED, NEVER -> false;
+        };
+    }
+
+    /**
+     * The {@link Transactional} that counts for the test, the nearest one wins: the test method, then the test class
+     * with its superclasses ({@link Transactional} is {@link java.lang.annotation.Inherited}), then for a
+     * {@code @Nested} test the enclosing classes, the innermost first, each with its superclasses.
+     */
+    private static Transactional findTransactional(ExtensionContext description) {
+        Transactional methodAnnotation = description.getRequiredTestMethod().getAnnotation(Transactional.class);
+        if (methodAnnotation != null) {
+            return methodAnnotation;
+        }
+        List<Class<?>> classes = new ArrayList<>(description.getEnclosingTestClasses());
+        classes.add(description.getRequiredTestClass());
+        for (int i = classes.size() - 1; i >= 0; i--) {
+            Transactional classAnnotation = classes.get(i).getAnnotation(Transactional.class);
+            if (classAnnotation != null) {
+                return classAnnotation;
             }
         }
+        return null;
     }
 
     /**

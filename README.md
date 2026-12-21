@@ -92,9 +92,15 @@ test scope as before:
 What is different:
 
 - **JTA is there.** ``cdi-test-jpa`` brings Narayana. Without ``@Transactional`` on the test, every test runs in a
-  JTA transaction that is committed when the test ends (rolled back if it is marked rollback-only). With
-  ``@Transactional(TxType.NEVER)`` on the test class or method no transaction is started. ``UserTransaction`` and
-  ``@Transactional`` on your beans work.
+  JTA transaction that is committed when the test ends, also if the test failed (rolled back if it is marked
+  rollback-only). ``UserTransaction`` and ``@Transactional`` on your beans work.
+- **``@Transactional`` on a test** decides whether cdi-test begins a transaction for it, as in Jakarta
+  Transactions:
+  - ``REQUIRED`` (the default value), ``REQUIRES_NEW`` and ``MANDATORY`` run the test in a transaction;
+    ``SUPPORTS``, ``NOT_SUPPORTED`` and ``NEVER`` run it without one.
+  - The annotation on the test method overrides the one on the test class. The annotation of a superclass of the test
+    class counts too. For a ``@Nested`` test the enclosing classes count after the nested class, the nearest first.
+  - ``rollbackOn`` and ``dontRollbackOn`` are not read on a test.
 - **No ``EntityManagerResourcesProvider``.** Inject with ``@PersistenceContext(unitName = "...")`` and
   ``@PersistenceUnit(unitName = "...")``. If your code injects the EntityManager with ``@Inject``, replace your
   producer method by a producer field (add a qualifier for a second unit):

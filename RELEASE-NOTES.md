@@ -39,6 +39,12 @@ Projects on Jakarta EE 9 or 10 stay on cdi-test 5.0.x.
     schema for each test.
   - The cleaner gets its connection through `EntityManager.runWithConnection`; the `ConnectionWrapper` classes are
     gone. JTA units with EclipseLink are not supported.
+  - `@Transactional` on a test is read as in Jakarta Transactions. The annotation on the test method overrides the one
+    on the class; before, the class won. `REQUIRED` (the default value) and `MANDATORY` now run the test in a
+    transaction, like `REQUIRES_NEW` and a test without the annotation; before, only these two did. `SUPPORTS`,
+    `NOT_SUPPORTED` and `NEVER` run it without one. For a `@Nested` test the enclosing classes count; before, they
+    were ignored. If you used a plain `@Transactional` on a test to switch its transaction off, write
+    `@Transactional(TxType.NEVER)`.
 - **Dependencies that no longer arrive through cdi-test:** JAXB (API and runtime), `jakarta.persistence-api` through
   `cdi-test-core`. Declare them yourself if you use them.
 

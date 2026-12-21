@@ -16,6 +16,17 @@
             <property name="hibernate.transaction.jta.platform" value="Narayana"/>
         </properties>
     </persistence-unit>
+    <persistence-unit name="cdi-test-second-jta" transaction-type="JTA">
+        <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+        <class>de.hilling.junit.cdi.jpa.CompanyEntity</class>
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+        <properties>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:h2:mem:test-second-jta"/>
+            <property name="jakarta.persistence.jdbc.driver" value="org.h2.Driver"/>
+            <property name="hibernate.hbm2ddl.auto" value="update"/>
+            <property name="hibernate.transaction.jta.platform" value="Narayana"/>
+        </properties>
+    </persistence-unit>
     <persistence-unit name="cdi-test-localcopy" transaction-type="RESOURCE_LOCAL">
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
         <class>de.hilling.junit.cdi.jpa.UserEntity</class>

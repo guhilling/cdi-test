@@ -134,6 +134,7 @@ class ConcurrentEntityManagerTest {
                 userTransaction.begin();
                 UserEntity user = new UserEntity();
                 jtaEntityManager.persist(user);
+                jtaEntityManager.flush();
                 firstPersisted.countDown();
                 await(secondDone);
                 userTransaction.rollback();

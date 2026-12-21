@@ -322,7 +322,6 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.7.0</version>
                 <configuration>
-                    <threadCount>6</threadCount>
                     <argLine>@{argLine} -Dnet.bytebuddy.experimental=true -javaagent:${org.mockito:mockito-core:jar}</argLine>
                 </configuration>
             </plugin>

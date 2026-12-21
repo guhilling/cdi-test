@@ -200,6 +200,64 @@ is configured by the ``CdiTestJunitExtension`` that analyzes the test class for 
 So there is one fixed "method routing" defined per test class. In another module test you are free to use the actual
 ``BackendService`` together with ``SampleService``.
 
+## Using another mocking framework
+
+cdi-test finds Mockito mocks by itself, because Mockito reports every new mock to a listener. Other mocking
+frameworks, like MockK or EasyMock, have no such hook, so you tell cdi-test about their mocks yourself. cdi-test
+needs two things: the class of the bean to replace, and the object that receives the calls instead.
+
+``InvocationTargetManager`` does this with two methods:
+
+* ``addMock(Class<T> beanClass, T mock)``: from now on, calls to the bean of ``beanClass`` go to ``mock``.
+* ``removeMock(Class<?> beanClass, Object mock)``: stop that again. You only need it to undo a mock within a test,
+  because all mocks are removed when the test finishes.
+
+Call ``addMock`` while the test runs: in a ``@BeforeEach`` method, in the test method, or in the ``beforeEach`` of a
+JUnit extension registered after ``CdiTestJunitExtension``. You can inject ``InvocationTargetManager`` into the test;
+in an extension get it with ``ContextControlWrapper.getInstance().getContextualReference(InvocationTargetManager.class)``.
+The same works for a hand-written fake.
+
+This example registers a MockK mock. It is an untested sketch: cdi-test itself is tested with Mockito and
+hand-written fakes only.
+
+```kotlin
+@ExtendWith(CdiTestJunitExtension::class)
+@ExtendWith(MockKExtension::class)
+class SampleServiceTest {
+
+    @MockK(relaxed = true)
+    lateinit var backendService: BackendService
+
+    @Inject
+    lateinit var invocationTargetManager: InvocationTargetManager
+
+    @Inject
+    lateinit var sampleService: SampleService
+
+    @BeforeEach
+    fun registerMocks() {
+        invocationTargetManager.addMock(BackendService::class.java, backendService)
+    }
+
+    @Test
+    fun storePerson() {
+        val person = Person()
+
+        sampleService.storePerson(person)
+
+        verify { backendService.storePerson(person) }
+    }
+}
+```
+
+The limits are the same as for Mockito mocks:
+
+* ``beanClass`` is the class of the bean itself, not an interface or a superclass of it, and the mock must be an
+  instance of that class. A call is passed on to the mock as a call of the same method.
+* There can be only one mock per bean class. A second one, from Mockito or from ``addMock``, makes calls to the bean
+  fail with a ``CdiTestException``.
+* Mockito stays on the class path, because ``CdiTestJunitExtension`` registers its listener with Mockito.
+
 ## Test implementations
 
 Mocks are not always the easiest way to create a certain test behaviour. Maybe you want to create a special

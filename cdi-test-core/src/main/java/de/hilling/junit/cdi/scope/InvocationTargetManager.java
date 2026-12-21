@@ -23,6 +23,11 @@ import de.hilling.junit.cdi.lifecycle.TestEvent;
 
 /**
  * Book keeping for mocks. Thread safe.
+ * <p>
+ * Mocks created by Mockito are registered automatically. A mock or fake created in another way, for example by another
+ * mocking framework, can be registered with {@link #addMock(Class, Object)}. All mocks are forgotten when the test
+ * finishes.
+ * </p>
  */
 @BypassTestInterceptor
 @TestSuiteScoped
@@ -43,12 +48,58 @@ public class InvocationTargetManager implements MockCreationListener {
 
     @Override
     public synchronized void onMockCreated(Object mock, MockCreationSettings settings) {
-        final Class<?> typeToMock = settings.getTypeToMock();
         try {
-            currentMockSet().computeIfAbsent(typeToMock, k -> new ArrayList<>()).add(mock);
+            register(settings.getTypeToMock(), mock);
         } catch (UnsupportedOperationException uoe) {
             // IGNORE: no test is active
         }
+    }
+
+    /**
+     * Let the given object replace the bean of the given class in the running test, like a Mockito mock does.
+     * <p>
+     * Use this for mocks that are not created by Mockito, for example by another mocking framework, or for
+     * hand-written fakes. Every call to the bean of {@code beanClass} is then redirected to {@code mock}. The mock is
+     * removed when the test finishes, or earlier with {@link #removeMock(Class, Object)}.
+     * </p>
+     *
+     * @param beanClass the class of the bean, exactly as it is declared, not an interface or a superclass of it.
+     * @param mock      the object that receives the calls. It must be an instance of {@code beanClass}.
+     * @param <T>       type of the bean.
+     * @throws CdiTestException         if no test is running.
+     * @throws IllegalArgumentException if {@code mock} is no instance of {@code beanClass}.
+     */
+    public synchronized <T> void addMock(Class<T> beanClass, T mock) {
+        if (!beanClass.isInstance(mock)) {
+            throw new IllegalArgumentException(mock + " is no instance of " + beanClass.getName());
+        }
+        if (testInformation.getActiveTest() == null) {
+            throw new CdiTestException("A mock of " + beanClass.getName() + " can only be added while a test runs.");
+        }
+        register(beanClass, mock);
+    }
+
+    /**
+     * Stop redirecting calls on the bean of the given class to the given mock.
+     *
+     * @param beanClass the class given to {@link #addMock(Class, Object)}.
+     * @param mock      the mock given to {@link #addMock(Class, Object)}.
+     * @return true if the mock was registered for this class in the running test.
+     */
+    public synchronized boolean removeMock(Class<?> beanClass, Object mock) {
+        Map<Class<?>, List<Object>> mocks = currentMockSet();
+        List<Object> mocksOfClass = mocks.get(beanClass);
+        if (mocksOfClass == null || !mocksOfClass.removeIf(registered -> registered == mock)) {
+            return false;
+        }
+        if (mocksOfClass.isEmpty()) {
+            mocks.remove(beanClass);
+        }
+        return true;
+    }
+
+    private void register(Class<?> beanClass, Object mock) {
+        currentMockSet().computeIfAbsent(beanClass, k -> new ArrayList<>()).add(mock);
     }
 
     /**

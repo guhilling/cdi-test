@@ -18,6 +18,7 @@
         <module>test-core</module>
         <module>test-jpa</module>
         <module>test-microprofile</module>
+        <module>docs-examples</module>
     </modules>
 
     <dependencies>

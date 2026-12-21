@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"
+             version="3.0">
+    <!-- tag::members[] -->
+    <persistence-unit name="members" transaction-type="JTA">
+        <class>de.hilling.junit.cdi.docs.tutorial.Member</class>
+        <properties>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:h2:mem:members"/>
+            <property name="jakarta.persistence.schema-generation.database.action" value="create"/>
+            <property name="hibernate.transaction.jta.platform" value="Narayana"/>
+        </properties>
+    </persistence-unit>
+    <!-- end::members[] -->
+    <!-- tag::members-local[] -->
+    <persistence-unit name="members-local">
+        <class>de.hilling.junit.cdi.docs.tutorial.Member</class>
+        <properties>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:h2:mem:members-local"/>
+            <property name="jakarta.persistence.schema-generation.database.action" value="create"/>
+        </properties>
+    </persistence-unit>
+    <!-- end::members-local[] -->
+</persistence>

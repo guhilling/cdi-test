@@ -9,8 +9,18 @@ import java.sql.SQLException;
  * <p>
  *     If a bean for this interface is found it will be run when each test starts, before the transaction of the test
  *     begins. It runs once for every persistence unit that is used by a {@code @PersistenceContext} or
- *     {@code @PersistenceUnit} injection point, each time with a new, short-lived {@code EntityManager} and outside of
- *     any transaction. The cleaner commits its changes itself.
+ *     {@code @PersistenceUnit} injection point, each time with a new, short-lived {@code EntityManager}. It gets the
+ *     JDBC connection of that {@code EntityManager} through {@code EntityManager.runWithConnection} (Jakarta
+ *     Persistence 3.2), so it works with every provider that implements that method, for example Hibernate 7 and
+ *     EclipseLink 5.
+ * </p>
+ * <p>
+ *     For a resource-local unit the cleaner runs inside a resource-local transaction, because some providers hand out
+ *     the connection only inside a transaction. For a JTA unit it runs outside of any transaction. In both cases the
+ *     cleaner commits its changes itself.
+ * </p>
+ * <p>
+ *     If the cleaner throws an exception, the test fails.
  * </p>
  */
 public interface DatabaseCleaner {

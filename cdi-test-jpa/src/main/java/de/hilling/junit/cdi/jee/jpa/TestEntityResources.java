@@ -18,6 +18,7 @@ import jakarta.transaction.Transaction;
 import jakarta.transaction.Transactional;
 import jakarta.transaction.UserTransaction;
 
+import java.sql.Connection;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -56,9 +57,6 @@ public class TestEntityResources {
 
     private final Map<Owner, EntityManager> entityManagers = new ConcurrentHashMap<>();
     private final List<EntityManager>       created        = new CopyOnWriteArrayList<>();
-
-    @Inject
-    private Instance<ConnectionWrapper> connectionWrappers;
 
     @Inject
     private Instance<DatabaseCleaner> databaseCleaners;
@@ -161,19 +159,67 @@ public class TestEntityResources {
     /**
      * Run the {@link DatabaseCleaner} on every known persistence unit, each with its own short-lived
      * {@link EntityManager}. Without a {@link DatabaseCleaner} nothing is done and no unit is opened.
+     * <p>
+     * A failure is thrown on, so the test fails.
+     * </p>
      */
     private void cleanDatabase() {
         if (databaseCleaners.isUnsatisfied()) {
             return;
         }
+        DatabaseCleaner cleaner = databaseCleaners.get();
         PersistenceUnits units = PersistenceUnits.getInstance();
         for (String unitName : units.unitNames()) {
-            EntityManager entityManager = units.factory(unitName).createEntityManager();
-            try {
-                connectionWrappers.forEach(cw -> cw.callDatabaseCleaner(entityManager));
-            } finally {
-                entityManager.close();
+            cleanUnit(unitName, units.factory(unitName), cleaner);
+        }
+    }
+
+    /**
+     * Hand the JDBC connection of the unit to the cleaner, through {@link EntityManager#runWithConnection}.
+     * <p>
+     * A resource-local unit is cleaned inside a resource-local transaction, because some providers (EclipseLink)
+     * hand out the connection only inside a transaction. A JTA unit is cleaned outside of any transaction.
+     * </p>
+     */
+    private static void cleanUnit(String unitName, EntityManagerFactory factory, DatabaseCleaner cleaner) {
+        EntityManager entityManager = factory.createEntityManager();
+        try {
+            if (factory.getTransactionType() == PersistenceUnitTransactionType.RESOURCE_LOCAL) {
+                runInTransaction(entityManager, () -> runCleaner(unitName, entityManager, cleaner));
+            } else {
+                runCleaner(unitName, entityManager, cleaner);
             }
+        } catch (RuntimeException e) {
+            throw new CdiTestException("cleaning the database of persistence unit " + unitName + " failed", e);
+        } finally {
+            close(entityManager);
+        }
+    }
+
+    private static void runCleaner(String unitName, EntityManager entityManager, DatabaseCleaner cleaner) {
+        entityManager.<Connection>runWithConnection(connection -> {
+            if (connection == null) {
+                throw new CdiTestException("persistence unit " + unitName + " gave no JDBC connection");
+            }
+            cleaner.run(connection);
+        });
+    }
+
+    private static void runInTransaction(EntityManager entityManager, Runnable work) {
+        EntityTransaction transaction = entityManager.getTransaction();
+        transaction.begin();
+        try {
+            work.run();
+            transaction.commit();
+        } catch (RuntimeException e) {
+            try {
+                if (transaction.isActive()) {
+                    transaction.rollback();
+                }
+            } catch (RuntimeException rollbackFailure) {
+                e.addSuppressed(rollbackFailure);
+            }
+            throw e;
         }
     }
 

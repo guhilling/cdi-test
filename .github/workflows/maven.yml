@@ -40,10 +40,10 @@ jobs:
         java-version: ${{ matrix.java }}
         cache: maven
     - name: Maven Build JDK ${{ matrix.java }}
-      run: mvn -B package --file pom.xml -DskipTests ${{ matrix.extraargs }}
+      run: mvn -B package --file pom.xml -DskipTests
     - name: Maven Test with Sonar JDK ${{ matrix.java }}
       if: ${{ env.SONAR_TOKEN != '' }}
-      run: mvn -B test --file pom.xml ${{ matrix.extraargs }}  ${{ matrix.extratestargs}}
+      run: mvn -B test --file pom.xml ${{ matrix.extratestargs }}
     - name: Maven Test JDK ${{ matrix.java }} (Pull Request)
       if: ${{ env.SONAR_TOKEN == '' }}
-      run: mvn -B test --file pom.xml ${{ matrix.extraargs }}
+      run: mvn -B test --file pom.xml

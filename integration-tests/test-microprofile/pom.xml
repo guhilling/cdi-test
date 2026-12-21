@@ -17,8 +17,6 @@
         <sonar.skip>true</sonar.skip>
     </properties>
 
-    <packaging>war</packaging>
-
     <dependencies>
         <dependency>
             <groupId>jakarta.platform</groupId>

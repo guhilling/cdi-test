@@ -75,7 +75,6 @@
         <module>docs</module>
         <module>cdi-test-core</module>
         <module>cdi-test-api</module>
-        <module>cdi-test-jee</module>
         <module>cdi-test-jpa</module>
         <module>cdi-test-microprofile</module>
         <module>integration-tests</module>
@@ -135,11 +134,6 @@
             </dependency>
             <dependency>
                 <groupId>de.hilling.junit.cdi</groupId>
-                <artifactId>cdi-test-jee</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>de.hilling.junit.cdi</groupId>
                 <artifactId>cdi-test-microprofile</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -161,12 +155,6 @@
                 <groupId>org.glassfish.jaxb</groupId>
                 <artifactId>jaxb-runtime</artifactId>
                 <version>4.0.10</version>
-            </dependency>
-            <dependency>
-                <groupId>io.smallrye</groupId>
-                <artifactId>jandex</artifactId>
-                <version>3.6.1</version>
-                <scope>test</scope>
             </dependency>
             <dependency>
                 <groupId>org.hibernate.orm</groupId>
@@ -374,13 +362,6 @@
                     <groupId>org.sonarsource.scanner.maven</groupId>
                     <artifactId>sonar-maven-plugin</artifactId>
                     <version>5.9.0.7382</version>
-                </plugin>
-                <plugin>
-                    <artifactId>maven-war-plugin</artifactId>
-                    <version>3.5.1</version>
-                    <configuration>
-                        <failOnMissingWebXml>false</failOnMissingWebXml>
-                    </configuration>
                 </plugin>
             </plugins>
         </pluginManagement>

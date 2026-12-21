@@ -40,6 +40,7 @@ class TransactionScopedEntityManagerTest {
         userTransaction.begin();
         UserEntity outer = new UserEntity();
         entityManager.persist(outer);
+        entityManager.flush();
         long innerId = executionService.executeRequiresNew(em -> {
             UserEntity inner = new UserEntity();
             em.persist(inner);

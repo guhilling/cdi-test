@@ -17,7 +17,6 @@
         <immutables.version>2.12.3</immutables.version>
         <mockito.version>5.25.0</mockito.version>
         <junit.jupiter.version>6.1.3</junit.jupiter.version>
-        <annotation-literal.version>1.0.11</annotation-literal.version>
         <slf4j.version>2.0.20</slf4j.version>
 
         <jakartaee.version>11.0.0</jakartaee.version>

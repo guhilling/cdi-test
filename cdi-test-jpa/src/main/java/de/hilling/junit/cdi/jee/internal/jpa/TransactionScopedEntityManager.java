@@ -1,4 +1,4 @@
-package de.hilling.junit.cdi.jee.jpa;
+package de.hilling.junit.cdi.jee.internal.jpa;
 
 import jakarta.persistence.EntityManager;
 

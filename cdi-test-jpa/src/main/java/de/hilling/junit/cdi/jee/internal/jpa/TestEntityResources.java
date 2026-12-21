@@ -1,4 +1,4 @@
-package de.hilling.junit.cdi.jee.jpa;
+package de.hilling.junit.cdi.jee.internal.jpa;
 
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Instance;
@@ -32,6 +32,7 @@ import com.arjuna.ats.jta.TransactionManager;
 import com.arjuna.ats.jta.common.jtaPropertyManager;
 
 import de.hilling.junit.cdi.CdiTestException;
+import de.hilling.junit.cdi.jee.jpa.DatabaseCleaner;
 import de.hilling.junit.cdi.lifecycle.TestEvent;
 import de.hilling.junit.cdi.scope.TestScoped;
 import de.hilling.junit.cdi.scope.TestState;

@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-package de.hilling.junit.cdi.jee.jta;
+package de.hilling.junit.cdi.jee.internal.jta;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

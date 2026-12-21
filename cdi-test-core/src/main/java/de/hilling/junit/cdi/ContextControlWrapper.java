@@ -6,9 +6,6 @@ import jakarta.enterprise.inject.spi.Bean;
 
 
 import java.lang.annotation.Annotation;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.ServiceLoader;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,7 +45,6 @@ public class ContextControlWrapper {
         weld = new Weld();
         LOG.info("booting cdi container");
         long start = System.currentTimeMillis();
-        weld.addServices(resolveServices());
         WeldContainer weldContainer = weld.initialize();
         long end = System.currentTimeMillis();
         LOG.info("booting cdi container finished in {} ms", end - start);
@@ -57,15 +53,6 @@ public class ContextControlWrapper {
         }
         weldManager = (WeldManager) weldContainer.getBeanManager();
         contextControl = getContextualReference(ContextControl.class);
-    }
-
-    private Service[] resolveServices() {
-        ServiceLoader<Service> services = ServiceLoader.load(Service.class);
-        List<Service> serviceList = new ArrayList<>();
-        for (Service service : services) {
-            serviceList.add(service);
-        }
-        return serviceList.toArray(new Service[serviceList.size()]);
     }
 
     @SuppressWarnings({ "unchecked" })

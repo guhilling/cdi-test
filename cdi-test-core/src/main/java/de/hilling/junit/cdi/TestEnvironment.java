@@ -17,7 +17,6 @@ import de.hilling.junit.cdi.scope.TestSuiteScoped;
 public class TestEnvironment {
 
     private Object testInstance;
-    private Object cdiInstance;
     private Method testMethod;
     private String testName;
 
@@ -56,10 +55,6 @@ public class TestEnvironment {
      */
     @Deprecated
     public Object getCdiInstance() {
-        return cdiInstance;
-    }
-
-    public void setCdiInstance(Object cdiInstance) {
-        this.cdiInstance = cdiInstance;
+        return testInstance;
     }
 }

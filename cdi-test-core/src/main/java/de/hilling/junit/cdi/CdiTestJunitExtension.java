@@ -78,7 +78,6 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
         for (Object instance : context.getRequiredTestInstances().getAllInstances()) {
             testInstanceContexts.add(contextControl.inject(instance));
         }
-        testEnvironment.setCdiInstance(testEnvironment.getTestInstance());
         for (Field field : ReflectionsUtils.getAllFields(testEnvironment.getTestClass())) {
             if (isTestActivatable(field)) {
                 invocationTargetManager.activateAlternative(field.getType());

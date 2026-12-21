@@ -1,5 +1,6 @@
 package de.hilling.junit.cdi.scope;
 
+import de.hilling.junit.cdi.CdiTestException;
 import de.hilling.junit.cdi.CdiTestJunitExtension;
 import de.hilling.junit.cdi.service.OverridingServiceImpl;
 import de.hilling.junit.cdi.service.TestActivatedOverridenService;
@@ -40,6 +41,13 @@ class InvocationTargetManagerTest {
         manager.activateAlternative(TestActivatedOverridenService.class);
         assertTrue(manager.isAlternativeEnabled(OverridingServiceImpl.class));
         assertEquals(TestActivatedOverridenService.class, manager.alternativeFor(OverridingServiceImpl.class));
+    }
+
+    @Test
+    void addMockWithoutRunningTestFails() {
+        InvocationTargetManager withoutTest = new InvocationTargetManager(beanManager, new TestInformation());
+
+        assertThrows(CdiTestException.class, () -> withoutTest.addMock(CaseScopedBean.class, new CaseScopedBean()));
     }
 
 }

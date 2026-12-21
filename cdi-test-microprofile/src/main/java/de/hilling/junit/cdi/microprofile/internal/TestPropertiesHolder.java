@@ -1,4 +1,4 @@
-package de.hilling.junit.cdi.microprofile;
+package de.hilling.junit.cdi.microprofile.internal;
 
 import de.hilling.junit.cdi.lifecycle.TestEvent;
 import de.hilling.junit.cdi.scope.TestState;

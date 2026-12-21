@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import de.hilling.junit.cdi.CdiTestJunitExtension;
+import de.hilling.junit.cdi.microprofile.internal.TestScopedConfiguration;
 
 @ExtendWith(CdiTestJunitExtension.class)
 @ConfigPropertyValue(name = TestScopedConfigurationTest.TEST_PROPERTY, value = TestScopedConfigurationTest.TEST_PROPERTY_VALUE)

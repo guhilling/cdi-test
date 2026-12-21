@@ -1,7 +1,8 @@
-package de.hilling.junit.cdi.microprofile;
+package de.hilling.junit.cdi.microprofile.internal;
 
 import de.hilling.junit.cdi.annotations.BypassTestInterceptor;
 import de.hilling.junit.cdi.lifecycle.TestEvent;
+import de.hilling.junit.cdi.microprofile.ConfigPropertyValue;
 import de.hilling.junit.cdi.scope.TestState;
 import de.hilling.junit.cdi.scope.TestSuiteScoped;
 import org.junit.jupiter.api.extension.ExtensionContext;

@@ -45,7 +45,7 @@ public class EjbController {
     }
 
     public String getHorseProperty() {
-        return horseProperty.getName();
+        return horseProperty.name();
     }
 
 }

@@ -8,8 +8,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-import org.immutables.value.Value;
-
 /**
  * Unit test scope valid for the execution of all unit tests.
  *
@@ -25,6 +23,5 @@ import org.immutables.value.Value;
 @Inherited
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.TYPE, ElementType.METHOD, ElementType.FIELD})
-@Value.Immutable
 public @interface TestSuiteScoped {
 }

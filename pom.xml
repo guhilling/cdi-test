@@ -14,7 +14,6 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <java.version>17</java.version>
 
-        <immutables.version>2.12.3</immutables.version>
         <mockito.version>5.25.0</mockito.version>
         <junit.jupiter.version>6.1.3</junit.jupiter.version>
         <slf4j.version>2.0.20</slf4j.version>
@@ -121,13 +120,6 @@
                 <version>${project.version}</version>
             </dependency>
             <!-- utils -->
-            <dependency>
-                <groupId>org.immutables</groupId>
-                <artifactId>value</artifactId>
-                <version>${immutables.version}</version>
-                <scope>provided</scope>
-            </dependency>
-
             <!-- Jakarta EE 11 dropped XML Binding from the platform BOM; this is the API version jaxb-runtime is built against -->
             <dependency>
                 <groupId>jakarta.xml.bind</groupId>
@@ -261,14 +253,8 @@
                 <version>3.16.0</version>
                 <configuration>
                     <release>${java.version}</release>
-                    <!-- since JDK 23 javac only runs annotation processors that are named explicitly -->
-                    <annotationProcessorPaths>
-                        <path>
-                            <groupId>org.immutables</groupId>
-                            <artifactId>value</artifactId>
-                            <version>${immutables.version}</version>
-                        </path>
-                    </annotationProcessorPaths>
+                    <!-- the build needs no annotation processor; do not run those that dependencies bring along -->
+                    <proc>none</proc>
                 </configuration>
             </plugin>
             <plugin>

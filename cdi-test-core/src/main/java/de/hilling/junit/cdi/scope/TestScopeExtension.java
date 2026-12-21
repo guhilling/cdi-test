@@ -61,7 +61,7 @@ public class TestScopeExtension implements Extension, Serializable {
         if (javaClass.isAnnotationPresent(ActivatableTestImplementation.class)) {
             decoratedTypes.put(pat.getAnnotatedType().getJavaClass(), new ActivatableAlternativeBuilder<>(pat).invoke());
         } else if (ReflectionsUtils.shouldProxyCdiType(javaClass)) {
-            pat.configureAnnotatedType().add(ImmutableReplaceable.builder().build());
+            pat.configureAnnotatedType().add(Replaceable.Literal.INSTANCE);
         }
     }
 }

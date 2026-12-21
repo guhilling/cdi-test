@@ -1,10 +1,9 @@
 package de.hilling.junit.cdi.scope;
 
+import jakarta.enterprise.util.AnnotationLiteral;
 import jakarta.interceptor.InterceptorBinding;
 
 import java.lang.annotation.*;
-
-import org.immutables.value.Value;
 
 /**
  * Marker interface used internally by the {@link de.hilling.junit.cdi.scope.TestScopeExtension} to
@@ -14,6 +13,20 @@ import org.immutables.value.Value;
 @InterceptorBinding
 @Target({ElementType.METHOD, ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)
-@Value.Immutable
 public @interface Replaceable {
+
+    /**
+     * Supports inline instantiation of the {@link Replaceable} interceptor binding.
+     */
+    final class Literal extends AnnotationLiteral<Replaceable> implements Replaceable {
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * Default instance of the {@link Replaceable} interceptor binding.
+         */
+        public static final Literal INSTANCE = new Literal();
+
+        private Literal() {
+        }
+    }
 }

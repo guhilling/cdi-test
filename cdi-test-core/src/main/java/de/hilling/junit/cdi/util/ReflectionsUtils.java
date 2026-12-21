@@ -1,11 +1,7 @@
 package de.hilling.junit.cdi.util;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 
 import de.hilling.junit.cdi.CdiTestException;
 import de.hilling.junit.cdi.annotations.BypassTestInterceptor;
@@ -18,20 +14,6 @@ public final class ReflectionsUtils {
     private static final String[] SYSTEM_PACKAGES = {"java", "javax", "com.sun", "org.apache.deltaspike", "org.jboss", "org.wildfly", "jakarta"};
 
     private ReflectionsUtils() {
-    }
-
-    /**
-     * Get all fields in a class.
-     * @param clazz class.
-     * @return list of fields.
-     */
-    public static List<Field> getAllFields(Class<?> clazz) {
-        List<Field> result = new ArrayList<>(Arrays.asList(clazz.getDeclaredFields()));
-        Class<?> superClass = clazz.getSuperclass();
-        if (!superClass.equals(Object.class)) {
-            result.addAll(getAllFields(superClass));
-        }
-        return result;
     }
 
     /**

@@ -12,6 +12,8 @@ import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.TestInstancePostProcessor;
+import org.junit.platform.commons.support.HierarchyTraversalMode;
+import org.junit.platform.commons.support.ReflectionSupport;
 import org.mockito.Mockito;
 
 import de.hilling.junit.cdi.annotations.ActivatableTestImplementation;
@@ -19,7 +21,6 @@ import de.hilling.junit.cdi.lifecycle.LifecycleNotifier;
 import de.hilling.junit.cdi.scope.InvocationTargetManager;
 import de.hilling.junit.cdi.scope.TestState;
 import de.hilling.junit.cdi.scope.context.TestContext;
-import de.hilling.junit.cdi.util.ReflectionsUtils;
 
 /**
  * JUnit 5 extension for cdi lifecycle management and injection into test cases. Detailed documentation available at <a
@@ -78,10 +79,9 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
         for (Object instance : context.getRequiredTestInstances().getAllInstances()) {
             testInstanceContexts.add(contextControl.inject(instance));
         }
-        for (Field field : ReflectionsUtils.getAllFields(testEnvironment.getTestClass())) {
-            if (isTestActivatable(field)) {
-                invocationTargetManager.activateAlternative(field.getType());
-            }
+        for (Field field : ReflectionSupport.findFields(testEnvironment.getTestClass(), this::isTestActivatable,
+                                                        HierarchyTraversalMode.TOP_DOWN)) {
+            invocationTargetManager.activateAlternative(field.getType());
         }
         lifecycleNotifier.notify(TestState.STARTED, context);
     }

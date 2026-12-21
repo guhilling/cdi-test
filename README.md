@@ -68,8 +68,11 @@ No package is in more than one jar any more, so the jars also work on the module
 ``de.hilling.junit.cdi.microprofile``.
 
 - ``InvocationTargetManager`` moved from ``de.hilling.junit.cdi.scope`` to ``de.hilling.junit.cdi``. Change the import.
+- ``DatabaseCleaner`` moved from ``de.hilling.junit.cdi.jee.jpa`` to ``de.hilling.junit.cdi.jpa``. Change the import.
 - Classes that only cdi-test itself uses are now in packages named ``internal``. Do not use them; they can change in
   any release.
+
+All changes of 6.0.0 are listed in the [release notes](RELEASE-NOTES.md).
 
 ## Migration from cdi-test-jee
 
@@ -109,7 +112,7 @@ What is different:
   EntityManager per thread, and you begin and commit with ``entityManager.getTransaction()`` in the test or in your
   code. In Java SE a unit without ``transaction-type`` is resource-local. To use the JTA transaction of the test
   instead, set ``transaction-type="JTA"`` (with Hibernate also ``hibernate.transaction.jta.platform=Narayana``).
-- **``DatabaseCleaner``** keeps its name and package (``de.hilling.junit.cdi.jee.jpa``). It runs when each test starts,
+- **``DatabaseCleaner``** keeps its name but is now in the package ``de.hilling.junit.cdi.jpa``. It runs when each test starts,
   for every unit used by a ``@PersistenceContext`` or ``@PersistenceUnit`` injection point, and gets the connection
   through ``EntityManager.runWithConnection`` (Jakarta Persistence 3.2, so Hibernate 7 or EclipseLink 5). The
   ``ConnectionWrapper`` classes are gone. A cleaner that throws fails the test.

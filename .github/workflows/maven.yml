@@ -46,11 +46,7 @@ jobs:
       with:
         path: ~/.m2/repository
         key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
-        # The second prefix lets the first runs reuse the old setup-java caches;
-        # remove it once those are gone (unused caches expire after 7 days).
-        restore-keys: |
-          maven-${{ runner.os }}-
-          setup-java-${{ runner.os }}-x64-maven-
+        restore-keys: maven-${{ runner.os }}-
     - name: Maven Build JDK ${{ matrix.java }}
       run: mvn -B package --file pom.xml -DskipTests
     - name: Maven Test with Sonar JDK ${{ matrix.java }}

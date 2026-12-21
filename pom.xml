@@ -25,8 +25,6 @@
         <hibernate.version>7.4.18.Final</hibernate.version>
         <eclipselink.version>5.0.2</eclipselink.version>
         <smallrye.version>4.3.1</smallrye.version>
-
-        <github.global.server>github</github.global.server>
     </properties>
 
     <scm>
@@ -70,7 +68,6 @@
     </developers>
 
     <modules>
-        <module>docs</module>
         <module>cdi-test-core</module>
         <module>cdi-test-api</module>
         <module>cdi-test-jpa</module>
@@ -396,22 +393,6 @@
                                         </requireJavaVersion>
                                     </rules>
                                 </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                    <plugin>
-                        <groupId>com.github.github</groupId>
-                        <artifactId>site-maven-plugin</artifactId>
-                        <version>0.12</version>
-                        <configuration>
-                            <message>Creating site for ${project.version}</message>
-                        </configuration>
-                        <executions>
-                            <execution>
-                                <goals>
-                                    <goal>site</goal>
-                                </goals>
-                                <phase>site</phase>
                             </execution>
                         </executions>
                     </plugin>

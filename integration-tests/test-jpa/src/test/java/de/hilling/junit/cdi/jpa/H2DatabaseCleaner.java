@@ -6,7 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
-import de.hilling.junit.cdi.jee.jpa.DatabaseCleaner;
+import de.hilling.junit.cdi.jpa.DatabaseCleaner;
 
 /**
  * Deletes the rows of all tables before each test. Keeps the table {@code SEQUENCE}, in which EclipseLink keeps its

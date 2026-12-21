@@ -1,6 +1,5 @@
 package de.hilling.junit.cdi.docs.tutorial;
 
-// tag::class[]
 import static org.mockito.Mockito.verify;
 
 import de.hilling.junit.cdi.CdiTestJunitExtension;
@@ -10,6 +9,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+// tag::class[]
 @ExtendWith(CdiTestJunitExtension.class)
 @ExtendWith(MockitoExtension.class)
 class RegistrationMockTest {

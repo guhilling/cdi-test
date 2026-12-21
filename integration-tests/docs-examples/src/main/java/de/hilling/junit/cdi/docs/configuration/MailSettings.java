@@ -4,10 +4,10 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-// tag::class[]
 @ApplicationScoped
 public class MailSettings {
 
+    // tag::fields[]
     @Inject
     @ConfigProperty(name = "mail.sender")
     private String sender;
@@ -15,6 +15,7 @@ public class MailSettings {
     @Inject
     @ConfigProperty(name = "mail.retries")
     private Integer retries;
+    // end::fields[]
 
     public String getSender() {
         return sender;
@@ -24,4 +25,3 @@ public class MailSettings {
         return retries;
     }
 }
-// end::class[]

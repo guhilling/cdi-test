@@ -13,7 +13,6 @@ import jakarta.transaction.UserTransaction;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-// tag::class[]
 @ExtendWith(CdiTestJunitExtension.class)
 @Transactional(Transactional.TxType.NEVER)
 class WithoutTransactionTest {
@@ -27,6 +26,7 @@ class WithoutTransactionTest {
     @Inject
     private MemberRepository repository;
 
+    // tag::method[]
     @Test
     void commitYourself() throws Exception {
         assertEquals(Status.STATUS_NO_TRANSACTION, userTransaction.getStatus());
@@ -37,5 +37,5 @@ class WithoutTransactionTest {
 
         assertEquals(1, repository.count());
     }
+    // end::method[]
 }
-// end::class[]

@@ -9,7 +9,9 @@ import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-// tag::class[]
+/**
+ * Statement of docs/persistence.md: a resource-local unit gets no transaction from cdi-test.
+ */
 @ExtendWith(CdiTestJunitExtension.class)
 class ResourceLocalTest {
 
@@ -25,4 +27,3 @@ class ResourceLocalTest {
         assertEquals(1L, entityManager.createQuery("select count(m) from Member m").getSingleResult());
     }
 }
-// end::class[]

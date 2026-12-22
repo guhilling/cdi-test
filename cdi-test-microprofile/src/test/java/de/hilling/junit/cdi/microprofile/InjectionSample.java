@@ -9,8 +9,6 @@ import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-import de.hilling.junit.cdi.scope.TestSuiteScoped;
-
 @RequestScoped
 public class InjectionSample {
 

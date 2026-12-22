@@ -63,6 +63,12 @@ Using mocks:
 
 https://github.com/guhilling/cdi-test/blob/36a3302fa4cae9e66aa0c6fea369a2e92efba70c/cdi-test-core/src/test/java/de/hilling/junit/cdi/MockProxyTest.java#L16-L30
 
+A Mockito mock in a field of the test replaces the bean behind the type of the field: the bean of that class, or the
+one bean that ``@Inject`` of that interface or superclass gets. A mock created in the test method replaces only a bean
+of exactly its class. If a mock in a field cannot replace a bean (several beans fit, the bean comes from a producer,
+or its class cannot be intercepted), the test fails with a ``CdiTestException`` that says why. Details are in the
+[documentation](https://cdi-test.hilling.de).
+
 ## Moved classes in 6.0.0
 
 No package is in more than one jar any more, so the jars also work on the module path. Their module names are

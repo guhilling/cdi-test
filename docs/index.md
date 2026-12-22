@@ -189,6 +189,19 @@ public class MockProxyTest {
 By just defining the ``BackendService`` as a mock using the standard mockito annotation ``@Mock`` it is automatically 
 used when calling the bean of type ``BackendService``.
 
+Which bean a mock replaces:
+
+* A mock in a field of the test (``@Mock``, ``@Spy``, or a field set to ``mock(...)``) replaces the bean behind the
+  type of the field. If the type is the class of a bean, that bean is replaced. If it is an interface or a superclass,
+  the bean that ``@Inject`` of this type gets is replaced; CDI qualifiers on the field are used for this, for example
+  ``@Mock @Fast PaymentGateway``. The field is read right before the test method runs, after the ``@BeforeEach``
+  methods, so it does not matter in which order the ``MockitoExtension`` is registered or whether the mock was created
+  in a field initializer.
+* A mock created in the test method, in a ``@BeforeEach`` method or as a ``@Mock`` parameter replaces only a bean of
+  exactly its class. A mock of an interface created there is a plain value and replaces nothing.
+* A mock of a type that no bean has is a plain collaborator. So is a mock in a static field, and a mock in a field of
+  a type from ``java`` or ``javax``, for example ``Runnable`` or ``Supplier``.
+
 Because we are reusing the ``MockitoExtension`` here we can also use all its features like mocking per test case as
 described [in the Mockito documentation](https://static.javadoc.io/org.mockito/mockito-junit-jupiter/2.24.0/org/mockito/junit/jupiter/MockitoExtension.html) 
 
@@ -252,8 +265,10 @@ class SampleServiceTest {
 
 The limits are the same as for Mockito mocks:
 
-* ``beanClass`` is the class of the bean itself, not an interface or a superclass of it, and the mock must be an
-  instance of that class. A call is passed on to the mock as a call of the same method.
+* ``beanClass`` is the class of the bean, or an interface or a superclass of it, as for a mock in a field. The mock
+  must be an instance of that type. A call is passed on to the mock as a call of the same method.
+* ``addMock`` fails with a ``CdiTestException`` if the mock cannot replace a bean: no bean or several beans have the
+  type, the bean comes from a producer, or calls to its class cannot be redirected.
 * There can be only one mock per bean class. A second one, from Mockito or from ``addMock``, makes calls to the bean
   fail with a ``CdiTestException``.
 * Mockito stays on the class path, because ``CdiTestJunitExtension`` registers its listener with Mockito.
@@ -310,19 +325,19 @@ Some mistakes in the set-up of a test would let the test run in a different way 
 real bean instead of a mock, and the test might still pass. cdi-test reports these mistakes with a
 ``CdiTestException`` that says what is wrong and what to do:
 
-* A mock that cannot replace the bean it is meant for. This is checked for mocks of a type that the test injects,
-  directly or through the beans injected into it:
-    * a mock of an interface or a superclass, while the bean injected for it has another class. Mock the class of the
-      bean instead.
-    * a mock of a bean that cannot be redirected: the class is final, has a public final method, has no public
-      constructor without parameters, is a nested class, is annotated with ``@BypassTestInterceptor`` or is in a
-      package that cdi-test never redirects (``java``, ``jakarta``, ``org.jboss`` and others).
-    * a mock created before the test started: in a field initializer, a constructor or a ``@BeforeAll`` method, or a
-      ``@Mock`` field when the ``MockitoExtension`` is registered before the ``CdiTestJunitExtension``.
-    * a mock of a bean for which the test also activates an ``@ActivatableTestImplementation``.
+* A mock in a field of the test, or given to ``addMock``, that cannot replace the bean behind its type:
+    * several beans have the type, so cdi-test cannot tell which one is meant. Mock the class of the bean instead.
+    * the bean comes from a producer method or field, or from the container (for example ``BeanManager`` or
+      ``Event``). cdi-test can only replace beans of a class.
+    * calls to the bean cannot be redirected: its class is final, has a final method that is not private or static,
+      has no constructor that the container can call (one without parameters or one with ``@Inject``, not private), is
+      annotated with ``@BypassTestInterceptor`` or is in a package that cdi-test never redirects (``java``,
+      ``jakarta``, ``org.jboss`` and others).
+    * the test also activates an ``@ActivatableTestImplementation`` for the bean.
 
-  A mock of any other type, for example of a plain collaborator that is no bean, is not checked. Neither is a mock
-  that a producer method returns as a bean.
+  If such a mock is only a value for objects you create yourself, create it in the test method instead of in a field.
+  Mocks created in the test method, in ``@BeforeEach`` methods, as parameters, in static fields or by Mockito itself
+  (deep stubs) are not checked.
 * An ``@ActivatableTestImplementation`` that cannot take effect: it names no class to replace (it only implements an
   interface and has no ``value()``), it names an interface, or it names a class that has no bean or whose bean cannot
   be redirected. Two activated test implementations for the same bean are reported too.

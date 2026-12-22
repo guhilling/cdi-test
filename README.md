@@ -93,7 +93,8 @@ What is different:
 
 - **JTA is there.** ``cdi-test-jpa`` brings Narayana. Without ``@Transactional`` on the test, every test runs in a
   JTA transaction that is committed when the test ends, also if the test failed (rolled back if it is marked
-  rollback-only). ``UserTransaction`` and ``@Transactional`` on your beans work.
+  rollback-only). If the transaction was rolled back before, for example because it timed out, the test fails.
+  ``UserTransaction`` and ``@Transactional`` on your beans work.
 - **``@Transactional`` on a test** decides whether cdi-test begins a transaction for it, as in Jakarta
   Transactions:
   - ``REQUIRED`` (the default value), ``REQUIRES_NEW`` and ``MANDATORY`` run the test in a transaction;

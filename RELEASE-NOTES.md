@@ -45,6 +45,9 @@ Projects on Jakarta EE 9 or 10 stay on cdi-test 5.0.x.
     `NOT_SUPPORTED` and `NEVER` run it without one. For a `@Nested` test the enclosing classes count; before, they
     were ignored. If you used a plain `@Transactional` on a test to switch its transaction off, write
     `@Transactional(TxType.NEVER)`.
+  - A test fails if its transaction was rolled back before the test ended without the test asking for it, for
+    example because it timed out. Before, the test passed and the rolled back transaction stayed on the thread, so the
+    next test failed. In any case no transaction stays associated with the thread after a test.
 - **Dependencies that no longer arrive through cdi-test:** JAXB (API and runtime), `jakarta.persistence-api` through
   `cdi-test-core`. Declare them yourself if you use them.
 

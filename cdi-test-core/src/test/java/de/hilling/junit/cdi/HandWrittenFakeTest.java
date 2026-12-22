@@ -21,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import de.hilling.junit.cdi.beans.Person;
 import de.hilling.junit.cdi.service.BackendService;
+import de.hilling.junit.cdi.service.OverriddenService;
 import de.hilling.junit.cdi.service.SampleService;
 
 /**
@@ -69,6 +70,17 @@ class HandWrittenFakeTest {
 
         assertEquals(REAL_RESULT, backendService.storePerson(new Person()));
         assertTrue(fake.stored.isEmpty());
+    }
+
+    @Test
+    void fakeOfAnInterfaceReplacesTheBeanBehindIt() {
+        OverriddenService interfaceFake = () -> "interface fake";
+        invocationTargetManager.addMock(OverriddenService.class, interfaceFake);
+
+        assertEquals("interface fake", backendService.storePerson(new Person()));
+
+        assertTrue(invocationTargetManager.removeMock(OverriddenService.class, interfaceFake));
+        assertEquals(REAL_RESULT, backendService.storePerson(new Person()));
     }
 
     @Test

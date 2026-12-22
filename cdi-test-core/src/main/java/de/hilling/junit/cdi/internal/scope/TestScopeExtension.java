@@ -52,12 +52,19 @@ public class TestScopeExtension implements Extension, Serializable {
     }
 
     /**
-     * @param clazz a class.
-     * @return true if the class was marked as {@link Replaceable}, so calls to its beans pass the
-     * {@link CallRedirectionInterceptor}.
+     * @param clazz a bean class.
+     * @return null if the class was marked as {@link Replaceable}, so calls to its beans pass the
+     * {@link CallRedirectionInterceptor}; else why not, written to follow "because".
      */
-    boolean isReplaceable(Class<?> clazz) {
-        return replaceableTypes.contains(clazz);
+    String whyNotReplaceable(Class<?> clazz) {
+        if (replaceableTypes.contains(clazz)) {
+            return null;
+        }
+        if (decoratedTypes.containsKey(clazz)) {
+            return "it is a test implementation";
+        }
+        String reason = ReflectionsUtils.whyNotReplaceable(clazz);
+        return reason != null ? reason : "cdi-test did not see the class when the container started";
     }
 
     /**

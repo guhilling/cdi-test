@@ -445,11 +445,25 @@ def build_assets(site: pathlib.Path) -> None:
         shutil.copyfile(logo, assets / "logos" / logo.name)
 
 
+def output_directory(argument: str) -> pathlib.Path:
+    """The folder to build the site in. It is deleted first, so it must lie inside the repository and must be
+    neither the repository itself, nor .git, nor a folder the site is built from."""
+    site = pathlib.Path(argument).resolve()
+    kept = [REPO / ".git", REPO / "README.md", DOCS, SCRIPTS, LOGOS]
+    if not site.is_relative_to(REPO) or site == REPO or any(path.is_relative_to(site) for path in kept):
+        raise ValueError(f"not a folder for the site (it is deleted first): {site}; use a new folder inside {REPO}")
+    return site
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print(f"usage: {argv[0]} <output-directory>", file=sys.stderr)
         return 1
-    site = pathlib.Path(argv[1])
+    try:
+        site = output_directory(argv[1])
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
     if site.exists():
         shutil.rmtree(site)
     site.mkdir(parents=True)

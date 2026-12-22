@@ -157,8 +157,8 @@ to do".
 - Several JTA units with a JDBC URL can take part in one transaction.
 - Each jar has an `Automatic-Module-Name` (`de.hilling.junit.cdi.api`, `de.hilling.junit.cdi.core`,
   `de.hilling.junit.cdi.jpa`, `de.hilling.junit.cdi.microprofile`), and no package is in more than one jar.
-  The dependencies of `cdi-test-jpa` resolve as modules too, without `infinispan-core`, which cannot be an automatic
-  module. The build does not run tests on the module path.
+  `cdi-test-jpa` no longer brings `infinispan-core`, which cannot be an automatic module. Running tests on the module
+  path is not tested.
 - The documentation at [cdi-test.hilling.de](https://cdi-test.hilling.de) is rewritten, with a [tutorial](doc/tutorial.md);
   every Java example on it is a test in the build.
 

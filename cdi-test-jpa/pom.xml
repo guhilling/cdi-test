@@ -14,6 +14,7 @@
     <properties>
         <automatic-module-name>de.hilling.junit.cdi.jpa</automatic-module-name>
         <version.narayana>7.3.4.Final</version.narayana>
+        <version.agroal>3.3</version.agroal>
     </properties>
 
     <dependencies>
@@ -40,6 +41,21 @@
                     <artifactId>jboss-logmanager</artifactId>
                 </exclusion>
             </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>io.agroal</groupId>
+            <artifactId>agroal-api</artifactId>
+            <version>${version.agroal}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.agroal</groupId>
+            <artifactId>agroal-pool</artifactId>
+            <version>${version.agroal}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.agroal</groupId>
+            <artifactId>agroal-narayana</artifactId>
+            <version>${version.agroal}</version>
         </dependency>
         <dependency>
             <groupId>jakarta.persistence</groupId>

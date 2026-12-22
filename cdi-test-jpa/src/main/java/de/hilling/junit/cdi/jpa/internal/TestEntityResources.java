@@ -19,6 +19,7 @@ import jakarta.transaction.Transactional;
 import jakarta.transaction.UserTransaction;
 
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -212,12 +213,33 @@ public class TestEntityResources {
         }
     }
 
+    /**
+     * The cleaner commits itself, so it gets the connection with auto-commit off. A JTA unit hands out connections in
+     * auto-commit mode outside of a transaction; for these, auto-commit is switched off for the cleaner and on again
+     * afterwards, after a rollback if the cleaner failed.
+     */
     private static void runCleaner(String unitName, EntityManager entityManager, DatabaseCleaner cleaner) {
         entityManager.<Connection>runWithConnection(connection -> {
             if (connection == null) {
                 throw new CdiTestException("persistence unit " + unitName + " gave no JDBC connection");
             }
-            cleaner.run(connection);
+            if (!connection.getAutoCommit()) {
+                cleaner.run(connection);
+                return;
+            }
+            connection.setAutoCommit(false);
+            try {
+                cleaner.run(connection);
+            } catch (SQLException | RuntimeException e) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackFailure) {
+                    e.addSuppressed(rollbackFailure);
+                }
+                throw e;
+            } finally {
+                connection.setAutoCommit(true);
+            }
         });
     }
 

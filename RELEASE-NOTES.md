@@ -87,3 +87,18 @@ The artifact `de.hilling.junit.cdi:docs` is no longer published.
   units take part in one transaction as last resources (`JTAEnvironmentBean.lastResourceOptimisationInterfaceClassName`
   = `org.jboss.tm.LastResource`, `CoreEnvironmentBean.allowMultipleLastResources` = `true`). If your tests bring their
   own `jbossts-properties.xml`, copy these entries.
+
+### Fixed
+
+- **Failures at the end of a test.** If a step at the end of a test fails, for example a commit in a `FINISHING`
+  observer, the next test no longer gets the scopes, the `@TestScoped` beans and the mocks of the failed test. All
+  steps run: every `FINISHING` and `FINISHED` observer is notified, also when one before it throws. The test fails
+  with the first exception; later ones are attached to it as suppressed exceptions.
+- **`@Nested` test classes:** test implementations injected into an enclosing class are active in the nested tests
+  too. If a nested class injects another test implementation of the same bean, the one of the nested class is used.
+- **Producers:** several `@TestScoped` or `@TestSuiteScoped` producers in one class each get their own object. Before,
+  they shared one, so an injection point could get the object of another producer.
+- **`cdi-test-annotations.properties`** is read as a properties file: blank lines, `#` and `!` comments, spaces and
+  `=` as well as `:` between the names work. Before, a blank line stopped the container from starting. The original
+  annotation stays; the replacement is added. The members of a replacement annotation return their default values
+  instead of `null`.

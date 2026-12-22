@@ -7,7 +7,12 @@ Narayana as manager for JTA (Jakarta Transactions) and a connection pool for JTA
 ## Injection
 
 - `@PersistenceContext` injects an `EntityManager`, `@PersistenceUnit` an `EntityManagerFactory`, in beans and in
-  test classes. Without `unitName`, the unit named `cdi-test` is used.
+  test classes. Without `unitName`, the unit named `cdi-test` is used. An application server would take the only
+  unit of the application instead; if your unit has another name, give `unitName`.
+- `@PersistenceContext` gives only transaction-scoped, synchronized persistence contexts. An injection point with
+  `type = EXTENDED`, `synchronization = UNSYNCHRONIZED` or `properties` fails each test that injects it with a
+  `CdiTestException`; the other tests run. For such an `EntityManager`, inject the `EntityManagerFactory`, create it
+  yourself and close it. Set properties for the unit in `persistence.xml`.
 - `@Inject` works for an `EntityManager` with a producer field (add a qualifier for each further unit):
 
 <!-- snippet: integration-tests/docs-examples/src/main/java/de/hilling/junit/cdi/docs/persistence/EntityManagerProducer.java#class -->

@@ -16,7 +16,8 @@
   or give it to `addMock`.
 - **Mockito** must be on the class path, also if you use another mocking framework. `cdi-test-core` brings it.
 - **Persistence:** JTA units need Hibernate; a JTA unit with EclipseLink fails with a `CdiTestException`. The pool of
-  a JTA unit has at most 20 connections. EJBs get a scope, but no other EJB services.
+  a JTA unit has at most 20 connections. `@PersistenceContext` gives only transaction-scoped, synchronized
+  persistence contexts without properties. EJBs get a scope, but no other EJB services.
 - **`EntityManager` of a JTA unit outside of a transaction:** an application server gives each call a new
   persistence context. cdi-test keeps one per thread until the test ends, and clears it only after a JTA transaction
   on the thread in which the same unit was used (see [Persistence](persistence.md#injection)). Until then, entities

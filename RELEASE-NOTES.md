@@ -1,6 +1,6 @@
 # Release notes
 
-## 6.0.0 (not released yet)
+## 6.0.0 (2026-12-22)
 
 6.0.0 raises the platform, removes `cdi-test-jee` and changes several things that silently went wrong before. The
 changes are against 5.0.2. The [migration guide](doc/migration.md) says how to make the changes under "What you have
@@ -65,9 +65,6 @@ to do".
     changes"). The pool settings of the provider, such as `hibernate.connection.pool_size`, no longer apply to it.
   - If your tests bring their own `jbossts-properties.xml`, copy the new entries of the one in `cdi-test-jpa` (see
     [Persistence](doc/persistence.md#connections-of-jta-units)).
-  - Since 6.0.0-RC1: with a single such unit, Narayana no longer warns that several "last resources" are allowed
-    (ARJUNA012142, ARJUNA012139). cdi-test allows several only if `persistence.xml` has more than one such unit,
-    instead of in its `jbossts-properties.xml`.
   - JTA units with EclipseLink do not work, because cdi-test cannot connect EclipseLink to the transaction manager.
     They are now refused with a `CdiTestException` when the first test uses them. Use Hibernate, or make the unit
     resource-local.
@@ -205,3 +202,12 @@ one of them, please open an issue: the move will be reverted for classes that tu
   before) and `addMocksInFields`; `ContextControlWrapper.inject` and `getInjectionPoints`;
   `CdiTestJunitExtension.beforeTestExecution`. The constructor of `InvocationTargetManager` takes a third, internal
   parameter; let the container create it.
+
+### Since 6.0.0-RC1
+
+- With a single JTA unit that gets a pool of cdi-test, Narayana no longer warns that several "last resources" are
+  allowed (ARJUNA012142, ARJUNA012139). cdi-test now allows several only if `persistence.xml` has more than one such
+  unit, and no longer in its `jbossts-properties.xml` (#712; see
+  [Persistence](doc/persistence.md#connections-of-jta-units)). If your tests bring their own
+  `jbossts-properties.xml` and you copied the entries of RC1, you can remove `allowMultipleLastResources` and
+  `disableMultipleLastResourcesWarning` from it.

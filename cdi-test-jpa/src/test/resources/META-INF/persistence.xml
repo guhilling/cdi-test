@@ -63,4 +63,15 @@
             <property name="eclipselink.ddl-generation.output-mode" value="database"/>
         </properties>
     </persistence-unit>
+    <!-- not supported: cdi-test refuses it (EclipseLinkJtaUnitTest) -->
+    <persistence-unit name="cdi-test-eclipselink-jta" transaction-type="JTA">
+        <provider>org.eclipse.persistence.jpa.PersistenceProvider</provider>
+        <class>de.hilling.junit.cdi.jpa.CompanyEntity</class>
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+        <properties>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:h2:mem:test-eclipselink-jta"/>
+            <property name="jakarta.persistence.jdbc.driver" value="org.h2.Driver"/>
+            <property name="eclipselink.target-database" value="org.eclipse.persistence.platform.database.H2Platform"/>
+        </properties>
+    </persistence-unit>
 </persistence>

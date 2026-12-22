@@ -47,7 +47,8 @@ Projects on Jakarta EE 9 or 10 stay on cdi-test 5.0.x.
     Hibernate's pool settings (`hibernate.connection.pool_size` and others) no longer apply to such a unit. Outside of
     a transaction its connections are in auto-commit mode. A unit with a `jta-data-source`,
     `hibernate.connection.datasource` or `hibernate.connection.provider_class` keeps it.
-  - JTA units with EclipseLink are not supported.
+  - JTA units with EclipseLink are not supported. cdi-test now refuses them with a `CdiTestException` that says what
+    to do (use Hibernate, or a resource-local unit).
   - `@Transactional` on a test is read as in Jakarta Transactions. The annotation on the test method overrides the one
     on the class; before, the class won. `REQUIRED` (the default value) and `MANDATORY` now run the test in a
     transaction, like `REQUIRES_NEW` and a test without the annotation; before, only these two did. `SUPPORTS`,

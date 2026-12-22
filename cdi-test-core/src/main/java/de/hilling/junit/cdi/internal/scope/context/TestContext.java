@@ -39,8 +39,11 @@ public class TestContext extends AbstractScopeContext implements Context, Serial
     }
 
     public static void deactivate() {
-        CONTEXT_HOLDER.clear();
-        active = false;
+        try {
+            CONTEXT_HOLDER.clear();
+        } finally {
+            active = false;
+        }
     }
 
     @Override

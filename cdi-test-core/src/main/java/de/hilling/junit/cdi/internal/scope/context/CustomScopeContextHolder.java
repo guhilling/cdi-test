@@ -3,9 +3,12 @@ package de.hilling.junit.cdi.internal.scope.context;
 import jakarta.enterprise.inject.spi.Bean;
 
 import de.hilling.junit.cdi.annotations.BypassTestInterceptor;
+import de.hilling.junit.cdi.internal.util.CleanUp;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -38,10 +41,16 @@ public class CustomScopeContextHolder implements ScopeContextHolder {
 
     @Override
     public void clear() {
-        for (CustomScopeInstance<?> scopeInstance : beans.values()) {
-            destroy(scopeInstance);
+        CleanUp cleanUp = new CleanUp();
+        List<CustomScopeInstance<?>> instances;
+        synchronized (beans) {
+            instances = new ArrayList<>(beans.values());
+        }
+        for (CustomScopeInstance<?> scopeInstance : instances) {
+            cleanUp.run(() -> destroy(scopeInstance));
         }
         beans.clear();
+        cleanUp.rethrow();
     }
 
     private <T> void destroy(CustomScopeInstance<T> scopeInstance) {

@@ -18,6 +18,8 @@ import org.jboss.weld.context.bound.BoundRequestContext;
 import org.jboss.weld.context.bound.BoundSessionContext;
 import org.jboss.weld.context.bound.MutableBoundRequest;
 
+import de.hilling.junit.cdi.internal.util.CleanUp;
+
 /**
  * Wrapper around the weld-se specific context methods.
  * <p>
@@ -72,10 +74,12 @@ public class WeldContextControl implements ContextControl {
      */
     @Override
     public void stopContexts() {
-        stopConversationScope();
-        stopRequestScope();
-        stopSessionScope();
-        stopApplicationScope();
+        CleanUp cleanUp = new CleanUp();
+        cleanUp.run(this::stopConversationScope);
+        cleanUp.run(this::stopRequestScope);
+        cleanUp.run(this::stopSessionScope);
+        cleanUp.run(this::stopApplicationScope);
+        cleanUp.rethrow();
     }
 
     @Override
@@ -124,10 +128,13 @@ public class WeldContextControl implements ContextControl {
     void stopRequestScope() {
         WeldContextControl.RequestContextHolder rcHolder = requestContexts.get();
         if (rcHolder != null && rcHolder.getBoundRequestContext().isActive()) {
-            rcHolder.getBoundRequestContext().invalidate();
-            rcHolder.getBoundRequestContext().deactivate();
-            rcHolder.getBoundRequestContext().dissociate(rcHolder.getRequestMap());
-            requestContexts.remove();
+            try {
+                rcHolder.getBoundRequestContext().invalidate();
+            } finally {
+                rcHolder.getBoundRequestContext().deactivate();
+                rcHolder.getBoundRequestContext().dissociate(rcHolder.getRequestMap());
+                requestContexts.remove();
+            }
         }
     }
 
@@ -145,11 +152,13 @@ public class WeldContextControl implements ContextControl {
 
     private void stopSessionScope() {
         if (sessionContext.isActive()) {
-            sessionContext.invalidate();
-            sessionContext.deactivate();
-            sessionContext.dissociate(sessionMaps.get());
-
-            sessionMaps.remove();
+            try {
+                sessionContext.invalidate();
+            } finally {
+                sessionContext.deactivate();
+                sessionContext.dissociate(sessionMaps.get());
+                sessionMaps.remove();
+            }
         }
     }
 
@@ -170,9 +179,12 @@ public class WeldContextControl implements ContextControl {
             rcHolder = requestContexts.get();
         }
         if (conversationContext.isActive()) {
-            conversationContext.invalidate();
-            conversationContext.deactivate();
-            conversationContext.dissociate(new MutableBoundRequest(rcHolder.getRequestMap(), sessionMaps.get()));
+            try {
+                conversationContext.invalidate();
+            } finally {
+                conversationContext.deactivate();
+                conversationContext.dissociate(new MutableBoundRequest(rcHolder.getRequestMap(), sessionMaps.get()));
+            }
         }
     }
 

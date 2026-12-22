@@ -6,7 +6,7 @@ import jakarta.inject.Scope;
 import java.lang.annotation.*;
 
 /**
- * Unit test scope valid for for the execution of one test.
+ * Unit test scope valid for the execution of one test.
  *
  * @see de.hilling.junit.cdi.scope.TestSuiteScoped
  */

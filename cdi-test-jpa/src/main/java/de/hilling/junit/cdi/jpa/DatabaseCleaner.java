@@ -12,7 +12,7 @@ import java.sql.SQLException;
  *     {@code @PersistenceUnit} injection point, each time with a new, short-lived {@code EntityManager}. It gets the
  *     JDBC connection of that {@code EntityManager} through {@code EntityManager.runWithConnection} (Jakarta
  *     Persistence 3.2), so it works with every provider that implements that method, for example Hibernate 7 and
- *     EclipseLink 5.
+ *     EclipseLink 5 (EclipseLink for resource-local units only; cdi-test supports JTA units only with Hibernate).
  * </p>
  * <p>
  *     For a resource-local unit the cleaner runs inside a resource-local transaction, because some providers hand out

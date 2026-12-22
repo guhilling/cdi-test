@@ -2,30 +2,16 @@ package de.hilling.junit.cdi.internal.util;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import jakarta.enterprise.inject.Vetoed;
+import jakarta.inject.Inject;
+
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 
 import de.hilling.junit.cdi.ContextControlWrapper;
 import de.hilling.junit.cdi.beans.StrangeName$Object;
 import de.hilling.junit.cdi.service.SampleService;
 
 class ReflectionsUtilsTest {
-
-    @Test
-    void findIdenticalClass() {
-        assertEquals(String.class, ReflectionsUtils.getOriginalClass(String.class));
-    }
-
-    @Test
-    void findOriginalClass() {
-        ReflectionsUtilsTest utilsTestMock = Mockito.mock(ReflectionsUtilsTest.class);
-        assertEquals(ReflectionsUtilsTest.class, ReflectionsUtils.getOriginalClass(utilsTestMock.getClass()));
-    }
-
-    @Test
-    void failOnStrangeClassName() {
-        assertThrows(RuntimeException.class, () -> ReflectionsUtils.getOriginalClass(StrangeName$Object.class));
-    }
 
     @Test
     void dontProxySystemClasses() {
@@ -45,8 +31,20 @@ class ReflectionsUtilsTest {
     }
 
     @Test
-    void dontProxyProtectedConstructor() {
-        assertFalse(ReflectionsUtils.hasPublicConstructor(TestClassNoPublicConstructor.class));
+    void proxyClassesWithANonPrivateConstructorTheContainerCanCall() {
+        assertTrue(ReflectionsUtils.shouldProxyCdiType(ClassWithProtectedDefaultConstructor.class));
+        assertTrue(ReflectionsUtils.shouldProxyCdiType(ClassWithPackagePrivateDefaultConstructor.class));
+        assertTrue(ReflectionsUtils.shouldProxyCdiType(ClassWithInjectConstructor.class));
+        assertTrue(ReflectionsUtils.shouldProxyCdiType(StrangeName$Object.class));
+    }
+
+    @Test
+    void reasonForAClassThatIsNotProxied() {
+        assertNull(ReflectionsUtils.whyNotReplaceable(SampleService.class));
+        assertTrue(ReflectionsUtils.whyNotReplaceable(FinalClass.class).contains("final"));
+        assertTrue(ReflectionsUtils.whyNotReplaceable(ClassWithPrivateDefaultConstructor.class).contains("constructor"));
+        assertTrue(ReflectionsUtils.whyNotReplaceable(ClassWithPackagePrivateFinalMethod.class).contains("final method"));
+        assertTrue(ReflectionsUtils.whyNotReplaceable(Integer.class).contains("java.lang"));
     }
 
     @Test
@@ -58,11 +56,12 @@ class ReflectionsUtilsTest {
     void dontProxyNonProxyableClasses() {
         assertFalse(ReflectionsUtils.shouldProxyCdiType(FinalClass.class));
         assertFalse(ReflectionsUtils.shouldProxyCdiType(ClassWithoutDefaultConstructor.class));
-        assertFalse(ReflectionsUtils.shouldProxyCdiType(ClassWithProtectedDefaultConstructor.class));
         assertFalse(ReflectionsUtils.shouldProxyCdiType(ClassWithPrivateDefaultConstructor.class));
         assertFalse(ReflectionsUtils.shouldProxyCdiType(SampleEnum.class));
         assertFalse(ReflectionsUtils.shouldProxyCdiType(ClassWithFinalMethod.class));
         assertFalse(ReflectionsUtils.shouldProxyCdiType(SubClassOfClassWithFinalMethod.class));
+        assertFalse(ReflectionsUtils.shouldProxyCdiType(ClassWithPackagePrivateFinalMethod.class));
+        assertFalse(ReflectionsUtils.shouldProxyCdiType(SubClassOfClassWithProtectedFinalMethod.class));
         assertFalse(ReflectionsUtils.shouldProxyCdiType(new Object() {
         }.getClass()));
     }
@@ -91,6 +90,34 @@ class ReflectionsUtilsTest {
     public static class ClassWithProtectedDefaultConstructor {
         protected ClassWithProtectedDefaultConstructor() {
         }
+    }
+
+    public static class ClassWithPackagePrivateDefaultConstructor {
+        ClassWithPackagePrivateDefaultConstructor() {
+        }
+    }
+
+    /**
+     * Vetoed, because there is no bean of type String to inject.
+     */
+    @Vetoed
+    public static class ClassWithInjectConstructor {
+        @Inject
+        ClassWithInjectConstructor(String name) {
+        }
+    }
+
+    public static class ClassWithPackagePrivateFinalMethod {
+        final void work() {
+        }
+    }
+
+    public static class ClassWithProtectedFinalMethod {
+        protected final void work() {
+        }
+    }
+
+    public static class SubClassOfClassWithProtectedFinalMethod extends ClassWithProtectedFinalMethod {
     }
 
     public static class ClassWithPrivateDefaultConstructor {

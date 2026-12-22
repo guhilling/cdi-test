@@ -1,5 +1,6 @@
 package de.hilling.junit.cdi;
 
+import de.hilling.junit.cdi.internal.scope.MockTargets;
 import de.hilling.junit.cdi.internal.scope.TestInformation;
 import de.hilling.junit.cdi.scope.CaseScopedBean;
 import de.hilling.junit.cdi.service.OverridingServiceImpl;
@@ -26,9 +27,12 @@ class InvocationTargetManagerTest {
     @Inject
     private TestInformation testInformation;
 
+    @Inject
+    private MockTargets mockTargets;
+
     @BeforeEach
     void createManager() {
-        manager = new InvocationTargetManager(beanManager, testInformation);
+        manager = new InvocationTargetManager(beanManager, testInformation, mockTargets);
     }
 
     @Test
@@ -45,7 +49,7 @@ class InvocationTargetManagerTest {
 
     @Test
     void addMockWithoutRunningTestFails() {
-        InvocationTargetManager withoutTest = new InvocationTargetManager(beanManager, new TestInformation());
+        InvocationTargetManager withoutTest = new InvocationTargetManager(beanManager, new TestInformation(), mockTargets);
 
         assertThrows(CdiTestException.class, () -> withoutTest.addMock(CaseScopedBean.class, new CaseScopedBean()));
     }

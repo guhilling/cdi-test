@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.AfterAllCallback;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
+import org.junit.jupiter.api.extension.BeforeTestExecutionCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.TestInstancePostProcessor;
 import org.junit.platform.commons.support.HierarchyTraversalMode;
@@ -50,7 +51,8 @@ import de.hilling.junit.cdi.scope.TestState;
  * replace beans. A test with such a mock of a bean that it uses fails with a {@link CdiTestException}.
  * </p>
  */
-public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeAllCallback, AfterAllCallback, BeforeEachCallback, AfterEachCallback {
+public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeAllCallback, AfterAllCallback, BeforeEachCallback,
+                                              BeforeTestExecutionCallback, AfterEachCallback {
 
     /**
      * The unique id of the running test. cdi-test keeps the state of the running test in the container, which exists
@@ -77,20 +79,14 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
     public void beforeAll(ExtensionContext context) {
         // called again for every @Nested class; Mockito accepts a listener only once
         if (activeTestClasses++ == 0) {
-            Mockito.framework()
-                    .addListener(invocationTargetManager)
-                    .addListener(testSetupVerifier);
+            Mockito.framework().addListener(invocationTargetManager);
         }
-        testSetupVerifier.clearMocksBeforeTest();
     }
 
     @Override
     public void afterAll(ExtensionContext context) {
-        testSetupVerifier.clearMocksBeforeTest();
         if (--activeTestClasses == 0) {
-            Mockito.framework()
-                    .removeListener(invocationTargetManager)
-                    .removeListener(testSetupVerifier);
+            Mockito.framework().removeListener(invocationTargetManager);
         }
     }
 
@@ -134,6 +130,18 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
         lifecycleNotifier.notify(TestState.STARTED, context);
     }
 
+    /**
+     * Let the mocks in the fields of the test instances replace their beans. This runs after the {@code beforeEach}
+     * of all extensions, so after the {@code MockitoExtension} created its mocks in any order, and after the
+     * {@code @BeforeEach} methods.
+     */
+    @Override
+    public void beforeTestExecution(ExtensionContext context) {
+        for (Object instance : context.getRequiredTestInstances().getAllInstances()) {
+            invocationTargetManager.addMocksInFields(instance);
+        }
+    }
+
     @Override
     public void afterEach(ExtensionContext context) {
         if (!context.getUniqueId().equals(RUNNING_TEST.get())) {
@@ -150,7 +158,6 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
         cleanUp.run(contextControl::stopContexts);
         cleanUp.run(() -> lifecycleNotifier.notifyEach(TestState.FINISHED, context, cleanUp));
         cleanUp.run(TestContext::deactivate);
-        cleanUp.run(testSetupVerifier::testFinished);
         RUNNING_TEST.set(null);
         cleanUp.rethrow();
     }

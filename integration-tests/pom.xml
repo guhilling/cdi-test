@@ -63,6 +63,14 @@
     <build>
         <plugins>
             <plugin>
+                <!-- the integration tests play the user of cdi-test; they are not published. Inherited by every module below. -->
+                <groupId>org.sonatype.central</groupId>
+                <artifactId>central-publishing-maven-plugin</artifactId>
+                <configuration>
+                    <skipPublishing>true</skipPublishing>
+                </configuration>
+            </plugin>
+            <plugin>
                 <artifactId>maven-javadoc-plugin</artifactId>
                 <configuration>
                     <skip>false</skip>

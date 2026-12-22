@@ -198,6 +198,7 @@
                     Publishes to Maven Central through the Central Portal (central.sonatype.com). It takes the place of
                     the deploy plugin: "mvn deploy" collects all modules into one bundle and uploads it at the end.
                     Needs a server "central" with a portal user token in settings.xml.
+                    Modules that must not be published set skipPublishing (see integration-tests/pom.xml).
                 -->
                 <groupId>org.sonatype.central</groupId>
                 <artifactId>central-publishing-maven-plugin</artifactId>
@@ -205,15 +206,11 @@
                 <extensions>true</extensions>
                 <configuration>
                     <publishingServerId>central</publishingServerId>
-                    <autoPublish>true</autoPublish>
-                    <!-- the integration tests play the user of cdi-test; nobody depends on them -->
-                    <excludeArtifacts>
-                        <excludeArtifact>integration-tests</excludeArtifact>
-                        <excludeArtifact>test-core</excludeArtifact>
-                        <excludeArtifact>test-jpa</excludeArtifact>
-                        <excludeArtifact>test-microprofile</excludeArtifact>
-                        <excludeArtifact>docs-examples</excludeArtifact>
-                    </excludeArtifacts>
+                    <!--
+                        Upload and validate only. The deployment then waits in the portal until it is published there by
+                        hand; until then it can be dropped. Set to true once releases have run through this path.
+                    -->
+                    <autoPublish>false</autoPublish>
                 </configuration>
             </plugin>
             <plugin>
@@ -387,7 +384,8 @@
                                 <configuration>
                                     <rules>
                                         <requireMavenVersion>
-                                            <version>3.6</version>
+                                            <version>3.9.2</version>
+                                            <!-- the minimum of central-publishing-maven-plugin -->
                                         </requireMavenVersion>
                                         <requireJavaVersion>
                                             <version>${java.version}</version>

@@ -15,6 +15,11 @@
         <java.version>17</java.version>
         <!-- empty: no Automatic-Module-Name; the published modules set it -->
         <automatic-module-name />
+        <!--
+            Publish a release on Maven Central as soon as the Central Portal has validated it. To check a release in the
+            portal before it goes public: mvn release:perform -Darguments=-Dcentral.autoPublish=false
+        -->
+        <central.autoPublish>true</central.autoPublish>
 
         <mockito.version>5.25.0</mockito.version>
         <junit.jupiter.version>6.1.3</junit.jupiter.version>
@@ -206,11 +211,8 @@
                 <extensions>true</extensions>
                 <configuration>
                     <publishingServerId>central</publishingServerId>
-                    <!--
-                        Upload and validate only. The deployment then waits in the portal until it is published there by
-                        hand; until then it can be dropped. Set to true once releases have run through this path.
-                    -->
-                    <autoPublish>false</autoPublish>
+                    <!-- see the property central.autoPublish -->
+                    <autoPublish>${central.autoPublish}</autoPublish>
                 </configuration>
             </plugin>
             <plugin>

@@ -30,11 +30,24 @@ import de.hilling.junit.cdi.internal.util.CleanUp;
 import de.hilling.junit.cdi.scope.TestState;
 
 /**
- * JUnit 5 extension for cdi lifecycle management and injection into test cases. Detailed documentation available at <a
- * href="https://cdi-test.hilling.de">Github Pages</a>
+ * JUnit Jupiter extension for cdi lifecycle management and injection into test cases. Detailed documentation available
+ * at <a href="https://cdi-test.hilling.de">Github Pages</a>
  * <p>
- * {@link Mockito} will be automatically added to the lifecycle so the {@link Mockito} JUnit Extension should <em>not</em> be added to the test
- * additionally.
+ * The extension finds the {@link Mockito} mocks created while a test runs by itself, so a mock created with
+ * {@code Mockito.mock} in the test or in a {@code @BeforeEach} method needs no other extension. For {@code @Mock}
+ * fields and parameters, also register Mockito's {@code MockitoExtension}, <em>after</em> this extension:
+ * </p>
+ * <pre>
+ * &#64;ExtendWith(CdiTestJunitExtension.class)
+ * &#64;ExtendWith(MockitoExtension.class)
+ * class SomeTest {
+ *     &#64;Mock
+ *     private SomeBean someBean;
+ * }
+ * </pre>
+ * <p>
+ * If the {@code MockitoExtension} is registered first, it creates the mocks before the test starts, so they cannot
+ * replace beans. A test with such a mock of a bean that it uses fails with a {@link CdiTestException}.
  * </p>
  */
 public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeAllCallback, AfterAllCallback, BeforeEachCallback, AfterEachCallback {

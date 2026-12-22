@@ -7,7 +7,10 @@ import java.lang.reflect.Proxy;
 import java.util.Map;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.context.ConversationScoped;
+import jakarta.enterprise.context.RequestScoped;
 import jakarta.enterprise.context.SessionScoped;
+import jakarta.inject.Named;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -35,6 +38,36 @@ class AnnotationReplacementHolderTest {
                                                                                            .next();
         assertEquals(SessionScoped.class, annotationEntry.getKey());
         assertTrue(annotationEntry.getValue() instanceof ApplicationScoped);
+    }
+
+    @Test
+    void blankLinesAndCommentsAreSkipped() {
+        createHolder("test-annotations-blank-line.properties");
+        Map<Class<? extends Annotation>, Annotation> replacementMap = holder.getReplacementMap();
+        assertEquals(2, replacementMap.size(), "entries: " + replacementMap);
+        assertTrue(replacementMap.get(SessionScoped.class) instanceof ApplicationScoped);
+        assertTrue(replacementMap.get(ConversationScoped.class) instanceof RequestScoped);
+    }
+
+    @Test
+    void equalsSignSeparatesLikeColon() {
+        createHolder("test-annotations-equals.properties");
+        assertTrue(holder.getReplacementMap().get(SessionScoped.class) instanceof ApplicationScoped);
+    }
+
+    @Test
+    void spacesAroundTheSeparatorAreIgnored() {
+        createHolder("test-annotations-spaces.properties");
+        Map<Class<? extends Annotation>, Annotation> replacementMap = holder.getReplacementMap();
+        assertTrue(replacementMap.get(SessionScoped.class) instanceof ApplicationScoped, "entries: " + replacementMap);
+        assertTrue(replacementMap.get(ConversationScoped.class) instanceof RequestScoped, "entries: " + replacementMap);
+    }
+
+    @Test
+    void replacementReturnsDefaultValues() {
+        createHolder("test-annotations-default-value.properties");
+        Named named = (Named) holder.getReplacementMap().get(SessionScoped.class);
+        assertEquals("", named.value());
     }
 
     @Test

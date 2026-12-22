@@ -1,5 +1,6 @@
 package de.hilling.junit.cdi.internal.scope.context;
 
+import jakarta.enterprise.context.spi.Contextual;
 import jakarta.enterprise.inject.spi.Bean;
 
 import de.hilling.junit.cdi.annotations.BypassTestInterceptor;
@@ -16,27 +17,26 @@ import java.util.Map;
  */
 @BypassTestInterceptor
 public class CustomScopeContextHolder implements ScopeContextHolder {
-    private final Map<Class<?>, CustomScopeInstance<?>> beans;
+    private final Map<Contextual<?>, CustomScopeInstance<?>> beans;
 
     public CustomScopeContextHolder() {
         beans = Collections.synchronizedMap(new HashMap<>());
     }
 
     @Override
-    public Map<Class<?>, CustomScopeInstance<?>> getBeans() {
+    public Map<Contextual<?>, CustomScopeInstance<?>> getBeans() {
         return beans;
     }
 
     @Override
     @SuppressWarnings("unchecked")
-    public <T> CustomScopeInstance<T> getBean(Class<T> type) {
-        return (CustomScopeInstance<T>) beans.get(type);
+    public <T> CustomScopeInstance<T> getBean(Contextual<T> bean) {
+        return (CustomScopeInstance<T>) beans.get(bean);
     }
 
     @Override
     public void putBean(CustomScopeInstance<?> customInstance) {
-        beans.put(customInstance.getBean()
-                                .getBeanClass(), customInstance);
+        beans.put(customInstance.getBean(), customInstance);
     }
 
     @Override

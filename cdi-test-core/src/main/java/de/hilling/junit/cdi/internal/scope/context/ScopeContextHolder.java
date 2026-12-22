@@ -1,5 +1,7 @@
 package de.hilling.junit.cdi.internal.scope.context;
 
+import jakarta.enterprise.context.spi.Contextual;
+
 import java.util.Map;
 
 /**
@@ -25,16 +27,16 @@ public interface ScopeContextHolder {
      *
      * @return a map of all beans of the specific context
      */
-    Map<Class<?>, CustomScopeInstance<?>> getBeans();
+    Map<Contextual<?>, CustomScopeInstance<?>> getBeans();
 
     /**
      * Receive one bean of the specific context.
      *
-     * @param type the class of the bean
+     * @param bean the bean
      * @param <T>  the type of the bean
-     * @return the container (@see CustomScopeInstance) for the bean
+     * @return the container (@see CustomScopeInstance) for the bean, or null if there is no instance yet
      */
-    <T> CustomScopeInstance<T> getBean(Class<T> type);
+    <T> CustomScopeInstance<T> getBean(Contextual<T> bean);
 
     /**
      * Clear the cache and call destroy on every bean.

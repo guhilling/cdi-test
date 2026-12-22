@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
- * Statements of docs/persistence.md that have no example on the page.
+ * Statements of doc/persistence.md that have no example on the page.
  */
 @ExtendWith(CdiTestJunitExtension.class)
 class TestTransactionTest {
@@ -28,6 +28,24 @@ class TestTransactionTest {
     @Test
     void testRunsInAJtaTransaction() throws Exception {
         assertEquals(Status.STATUS_ACTIVE, userTransaction.getStatus());
+    }
+
+    @Test
+    @Transactional
+    void requiredStartsOne() throws Exception {
+        assertEquals(Status.STATUS_ACTIVE, userTransaction.getStatus());
+    }
+
+    @Test
+    @Transactional(Transactional.TxType.MANDATORY)
+    void mandatoryStartsOne() throws Exception {
+        assertEquals(Status.STATUS_ACTIVE, userTransaction.getStatus());
+    }
+
+    @Test
+    @Transactional(Transactional.TxType.SUPPORTS)
+    void supportsStartsNone() throws Exception {
+        assertEquals(Status.STATUS_NO_TRANSACTION, userTransaction.getStatus());
     }
 
     @Test

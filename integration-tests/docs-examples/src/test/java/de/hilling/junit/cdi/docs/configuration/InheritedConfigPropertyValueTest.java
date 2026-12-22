@@ -4,22 +4,24 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.hilling.junit.cdi.microprofile.ConfigPropertyValue;
 import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.ConfigProvider;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /**
- * Statement of docs/configuration.md: only the annotations of the test class itself and of the test method count, not
- * those of a superclass or of the enclosing class of a {@code @Nested} class.
+ * Statement of doc/configuration.md: the values of a superclass and of the enclosing classes of a {@code @Nested}
+ * class count, and every way of reading the configuration sees them.
  */
+// tag::class[]
 @ConfigPropertyValue(name = "mail.retries", value = "5")
-class IgnoredConfigPropertyValueTest extends ConfigBaseTest {
+class InheritedConfigPropertyValueTest extends ConfigBaseTest {
 
     @Inject
     private MailSettings settings;
 
     @Test
-    void annotationOfTheSuperclassIsIgnored() {
-        assertEquals("noreply@example.com", settings.getSender());
+    void valuesOfTheSuperclassAndTheClass() {
+        assertEquals("base@example.com", settings.getSender());
         assertEquals(5, settings.getRetries());
     }
 
@@ -28,9 +30,11 @@ class IgnoredConfigPropertyValueTest extends ConfigBaseTest {
     class Inner {
 
         @Test
-        void annotationOfTheEnclosingClassIsIgnored() {
+        void valuesOfTheEnclosingClassCount() {
             assertEquals("inner@example.com", settings.getSender());
-            assertEquals(3, settings.getRetries());
+            assertEquals(5, settings.getRetries());
+            assertEquals("inner@example.com", ConfigProvider.getConfig().getValue("mail.sender", String.class));
         }
     }
 }
+// end::class[]

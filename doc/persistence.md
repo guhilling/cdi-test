@@ -2,7 +2,7 @@
 
 Add `cdi-test-jpa`, a JPA provider and a JDBC driver in test scope, and the persistence units of the tests in
 `src/test/resources/META-INF/persistence.xml`, as in step 4 of the [tutorial](tutorial.md). `cdi-test-jpa` brings
-Narayana as manager for JTA (Jakarta Transactions).
+Narayana as manager for JTA (Jakarta Transactions) and a connection pool for JTA units.
 
 ## Injection
 
@@ -31,11 +31,48 @@ injected one throws an `IllegalStateException`.
 ## Transactions
 
 cdi-test begins a JTA transaction before each test and commits it after the test, also if the test failed. A
-transaction marked rollback-only is rolled back instead. So rows stay for the next test unless a database cleaner
-removes them.
+transaction marked rollback-only is rolled back instead. If the transaction was rolled back before the test ended
+without the test asking for it, for example because it timed out, the test fails: its changes are lost. Committed rows
+stay for the next test unless a [database cleaner](#database-cleaning) removes them.
 
-With `@Transactional(TxType.NEVER)` on its class or method, a test gets no transaction. This one injects the
-`EntityManager` through the producer above:
+`@Transactional` on a test decides whether it gets a transaction, as in Jakarta Transactions: `REQUIRED` (the
+default), `REQUIRES_NEW` and `MANDATORY` give one, `SUPPORTS`, `NOT_SUPPORTED` and `NEVER` give none. The nearest
+annotation counts: the test method, then the test class with its superclasses, then for a `@Nested` test the
+enclosing classes, the innermost first. `rollbackOn` and `dontRollbackOn` are not read on a test.
+
+<!-- snippet: integration-tests/docs-examples/src/test/java/de/hilling/junit/cdi/docs/persistence/TransactionalRulesTest.java#class -->
+```java
+@ExtendWith(CdiTestJunitExtension.class)
+@Transactional(TxType.NEVER)
+class TransactionalRulesTest {
+
+    @Inject
+    private UserTransaction userTransaction;
+
+    @Test
+    void theClassSaysNever() throws Exception {
+        assertEquals(Status.STATUS_NO_TRANSACTION, userTransaction.getStatus());
+    }
+
+    @Test
+    @Transactional
+    void theMethodWins() throws Exception {
+        assertEquals(Status.STATUS_ACTIVE, userTransaction.getStatus());
+    }
+
+    @Nested
+    class Inner {
+
+        @Test
+        void theEnclosingClassCounts() throws Exception {
+            assertEquals(Status.STATUS_NO_TRANSACTION, userTransaction.getStatus());
+        }
+    }
+}
+```
+
+A test without a transaction can begin and end its own. A test that runs in the transaction of cdi-test cannot,
+because nested transactions are not supported. This one injects the `EntityManager` through the producer above:
 
 <!-- snippet: integration-tests/docs-examples/src/test/java/de/hilling/junit/cdi/docs/persistence/WithoutTransactionTest.java#method -->
 ```java
@@ -51,21 +88,67 @@ void commitYourself() throws Exception {
 }
 ```
 
-Only a test without `@Transactional` or with `@Transactional(TxType.REQUIRES_NEW)` gets a transaction; any other
-value, also the default `REQUIRED`, means none. Put the annotation on the class or on the method, not on both.
+## Connections of JTA units
+
+A JTA unit that names its database with a JDBC URL (`jakarta.persistence.jdbc.url`, `javax.persistence.jdbc.url` or
+`hibernate.connection.url` in `persistence.xml`) gets its connections from a pool of cdi-test
+([Agroal](https://agroal.github.io), at most 20 connections). They take part in the JTA transaction, so a rollback
+also removes rows that were already flushed:
+
+<!-- snippet: integration-tests/docs-examples/src/test/java/de/hilling/junit/cdi/docs/persistence/WithoutTransactionTest.java#rollback -->
+```java
+@Test
+void rollbackRemovesFlushedRows() throws Exception {
+    userTransaction.begin();
+    entityManager.persist(new Member("Ada"));
+    entityManager.flush();
+    userTransaction.rollback();
+
+    assertEquals(0, repository.count());
+}
+```
+
+This works with every JDBC driver; no XA driver and no JNDI are needed. cdi-test reads URL, user, password and driver
+from `persistence.xml`; the pool settings of the provider, such as `hibernate.connection.pool_size`, do not apply.
+Outside of a transaction the connections are in auto-commit mode. A unit with a `jta-data-source`,
+`jakarta.persistence.jtaDataSource`, `hibernate.connection.datasource` or `hibernate.connection.provider_class` keeps
+its own connections; then they must take part in the JTA transaction themselves. A URL that is set only outside of
+`persistence.xml`, for example in `hibernate.properties`, is not seen by cdi-test.
+
+Several such units can take part in one transaction, each with a one-phase commit ("last resource"). The file
+`jbossts-properties.xml` of `cdi-test-jpa` allows this. If your tests bring their own `jbossts-properties.xml`, copy
+these entries into it:
+
+<!-- snippet: cdi-test-jpa/src/main/resources/jbossts-properties.xml#jta-connections -->
+```xml
+<!-- names this transaction manager in the Xids of enlisted connections; without it Narayana warns on each one -->
+<entry key="CoreEnvironmentBean.nodeIdentifier">cdi-test</entry>
+
+<!--
+  The connections of a JTA unit with a JDBC URL take part in the transaction as "last resources" (one-phase
+  commit, after all two-phase resources; Agroal marks them with org.jboss.tm.LastResource). Allow several of them,
+  so a test can use two such units in one transaction.
+-->
+<entry key="JTAEnvironmentBean.lastResourceOptimisationInterfaceClassName">org.jboss.tm.LastResource</entry>
+<entry key="CoreEnvironmentBean.allowMultipleLastResources">true</entry>
+<!-- warn only for the first transaction with several of them -->
+<entry key="CoreEnvironmentBean.disableMultipleLastResourcesWarning">true</entry>
+```
 
 ## Resource-local units
 
 A unit with `transaction-type="RESOURCE_LOCAL"`, the default in Java SE, gets no transaction: use
 `entityManager.getTransaction()`. For the transaction of the test, set `transaction-type="JTA"`, with Hibernate also
-the property `hibernate.transaction.jta.platform=Narayana`. JTA units with EclipseLink are not supported.
+the property `hibernate.transaction.jta.platform=Narayana`. JTA units need Hibernate: cdi-test cannot connect
+EclipseLink to the transaction manager, so a JTA unit with EclipseLink fails with a `CdiTestException` when the first
+test uses it. Resource-local units work with Hibernate and EclipseLink.
 
 ## Database cleaning
 
 Write one bean that implements `DatabaseCleaner` (package `de.hilling.junit.cdi.jpa`) in your test sources, as in the
 [tutorial](tutorial.md). Before the transaction of each test begins, cdi-test calls it with a JDBC connection for each
-unit that a `@PersistenceContext` or `@PersistenceUnit` injection point names anywhere in the application. It must
-commit itself. If it throws, the test fails.
+unit that a `@PersistenceContext` or `@PersistenceUnit` injection point names anywhere in the application. The
+connection has auto-commit off, and the cleaner must commit itself. If it throws, the test fails.
 
 ## EJBs
 

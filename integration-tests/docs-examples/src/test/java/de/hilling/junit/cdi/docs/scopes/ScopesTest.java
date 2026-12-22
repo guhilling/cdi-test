@@ -11,7 +11,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
- * Statements of docs/scopes.md: application scoped and test scoped beans are new in each test, test suite scoped
+ * Statements of doc/scopes.md: application scoped and test scoped beans are new in each test, test suite scoped
  * beans are kept.
  */
 @ExtendWith(CdiTestJunitExtension.class)

@@ -121,9 +121,9 @@ class RegistrationMockTest {
 
 The mock replaces the bean wherever it is injected, here inside `Registration`, and only in this test.
 
-Mind the two `@ExtendWith` lines. `MockitoExtension` creates the `@Mock` fields; without it they stay `null`. It must
-come after `CdiTestJunitExtension`, so that cdi-test sees the mocks. In the wrong order the test fails with a
-`CdiTestException` that says so.
+Mind the two `@ExtendWith` lines. `MockitoExtension` creates the `@Mock` fields; without it they stay `null`. Put it
+after `CdiTestJunitExtension`, as here: then the mocks replace the beans also in `@BeforeEach` methods. In the other
+order they replace them from the test method on.
 
 ## Step 3: a test implementation
 

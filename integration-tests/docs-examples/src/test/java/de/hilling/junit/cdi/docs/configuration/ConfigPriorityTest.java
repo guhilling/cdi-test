@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
- * Statement of docs/configuration.md: a value of {@link ConfigPropertyValue} wins over a system property.
+ * Statement of doc/configuration.md: a value of {@link ConfigPropertyValue} wins over a system property.
  */
 @ExtendWith(CdiTestJunitExtension.class)
 @ConfigPropertyValue(name = "mail.sender", value = "test@example.com")

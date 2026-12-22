@@ -4,6 +4,8 @@ import jakarta.enterprise.context.spi.CreationalContext;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -21,6 +23,7 @@ import org.mockito.Mockito;
 
 import de.hilling.junit.cdi.annotations.ActivatableTestImplementation;
 import de.hilling.junit.cdi.internal.lifecycle.LifecycleNotifier;
+import de.hilling.junit.cdi.internal.scope.TestScopeExtension;
 import de.hilling.junit.cdi.internal.scope.TestSetupVerifier;
 import de.hilling.junit.cdi.internal.scope.context.TestContext;
 import de.hilling.junit.cdi.internal.util.CleanUp;
@@ -110,11 +113,7 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
             testInstanceContexts.add(contextControl.inject(instance));
             testSetupVerifier.testInstanceInjected(instance);
         }
-        Set<Class<?>> testImplementations = new LinkedHashSet<>();
-        for (Field field : ReflectionSupport.findFields(testEnvironment.getTestClass(), this::isTestActivatable,
-                                                        HierarchyTraversalMode.TOP_DOWN)) {
-            testImplementations.add(field.getType());
-        }
+        Set<Class<?>> testImplementations = testImplementations(testInstances);
         testSetupVerifier.verifyTestImplementations(testImplementations);
         for (Class<?> testImplementation : testImplementations) {
             invocationTargetManager.activateAlternative(testImplementation);
@@ -141,6 +140,35 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
         cleanUp.run(testSetupVerifier::testFinished);
         RUNNING_TEST.set(null);
         cleanUp.rethrow();
+    }
+
+    /**
+     * The test implementations injected into the test instances. For a {@code @Nested} class these are also the ones
+     * of the enclosing classes. If an enclosing class injects a test implementation of a class that an inner class
+     * already replaces with another test implementation, the one of the inner class wins.
+     *
+     * @param testInstances the test instances, outermost first.
+     * @return the test implementations to activate.
+     */
+    private Set<Class<?>> testImplementations(List<Object> testInstances) {
+        TestScopeExtension extension = contextControl.getContextualReference(TestScopeExtension.class);
+        Set<Class<?>> result = new LinkedHashSet<>();
+        Set<Class<?>> replacedByInnerClasses = new HashSet<>();
+        for (int i = testInstances.size() - 1; i >= 0; i--) {
+            Set<Class<?>> replacedByThisClass = new HashSet<>();
+            for (Field field : ReflectionSupport.findFields(testInstances.get(i).getClass(), this::isTestActivatable,
+                                                            HierarchyTraversalMode.TOP_DOWN)) {
+                Class<?> testImplementation = field.getType();
+                ActivatableTestImplementation annotation = extension.annotationsFor(testImplementation);
+                List<Class<?>> replaced = annotation == null ? List.of() : List.of(annotation.value());
+                if (Collections.disjoint(replaced, replacedByInnerClasses)) {
+                    result.add(testImplementation);
+                    replacedByThisClass.addAll(replaced);
+                }
+            }
+            replacedByInnerClasses.addAll(replacedByThisClass);
+        }
+        return result;
     }
 
     private boolean isTestActivatable(Field field) {

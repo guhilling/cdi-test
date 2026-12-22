@@ -43,7 +43,7 @@ class EjbControllerTest {
     @ConfigPropertyValue(name = "some.string.property", value = "value method c")
     @ConfigPropertyValue(name = "some.integer.property", value = "5")
     @ConfigPropertyValue(name = "some.long.property", value = "47000")
-    @ConfigPropertyValue(name = "some.boolean.property", value = "fase")
+    @ConfigPropertyValue(name = "some.boolean.property", value = "false")
     void overrideValuesDifferentlyInOtherMethod() {
         Assertions.assertEquals("value method c", controllerService.getStringProperty());
         Assertions.assertEquals(5, controllerService.getIntegerProperty());

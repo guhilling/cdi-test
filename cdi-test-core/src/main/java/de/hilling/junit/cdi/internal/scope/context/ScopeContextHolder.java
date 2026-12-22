@@ -5,13 +5,10 @@ import jakarta.enterprise.context.spi.Contextual;
 import java.util.Map;
 
 /**
- * An interface to provide the capability to create a custom
- * context holder. The context holder is a cache for beans.
- * Via an implementation of this interface the user can define the
- * storage of beans of the specific context.
+ * Store for the instances of the beans of one of cdi-test's own scopes, one instance per bean.
  * <p>
- * Context classes use implementations of this holder and provide
- * beans to this holder.
+ * Internal: cdi-test uses only its own implementation, {@link CustomScopeContextHolder}. There is no way to plug in
+ * another one.
  * </p>
  */
 public interface ScopeContextHolder {

@@ -12,6 +12,11 @@ import de.hilling.junit.cdi.scope.TestScoped;
 
 /**
  * Use this annotation to mark Alternatives that can be enabled per test class.
+ * <p>
+ * A test implementation is active in a test if the test class injects it. In a {@code @Nested} test class, the test
+ * implementations injected into the enclosing classes are active too. If an enclosing class and an inner class inject
+ * different test implementations of the same class, the one of the inner class is used.
+ * </p>
  */
 @TestScoped
 @Stereotype

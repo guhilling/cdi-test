@@ -25,6 +25,17 @@ final class UserTable {
         }
     }
 
+    static String name(long id) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(URL);
+             Statement statement = connection.createStatement();
+             ResultSet resultSet = statement.executeQuery("select name from UserEntity where id = " + id)) {
+            if (!resultSet.next()) {
+                throw new IllegalStateException("no user with id " + id);
+            }
+            return resultSet.getString(1);
+        }
+    }
+
     static boolean contains(long id) throws SQLException {
         try (Connection connection = DriverManager.getConnection(URL);
              Statement statement = connection.createStatement();

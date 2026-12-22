@@ -67,6 +67,11 @@ public class TestEntityResources {
     private UserTransaction userTransaction;
 
     /**
+     * Whether cdi-test began the transaction of the current test.
+     */
+    private boolean transactionBegun;
+
+    /**
      * The {@link EntityManager} for given persistence unit, for the current JTA transaction or the current thread.
      *
      * @param name persistence unit name.
@@ -144,14 +149,23 @@ public class TestEntityResources {
 
     /**
      * Clean the database, then begin the transaction of the test.
+     * <p>
+     * A transaction that is still associated with the thread, left over from before the test, is ended first.
+     * </p>
      *
      * @param description only used for triggering observer.
      */
     protected void startTransactions(@Observes @TestEvent(TestState.STARTED) ExtensionContext description) {
+        if (status() != Status.STATUS_NO_TRANSACTION) {
+            LOG.warn("A transaction from before the test is still associated with the thread, ending it: {}",
+                     currentTransaction());
+            endAssociation();
+        }
         cleanDatabase();
         if (runsInTransaction(description)) {
             try {
                 userTransaction.begin();
+                transactionBegun = true;
             } catch (NotSupportedException | SystemException e) {
                 throw new CdiTestException("Starting user transaction failed", e);
             }
@@ -227,7 +241,7 @@ public class TestEntityResources {
 
     protected void finishResources(@Observes @TestEvent(TestState.FINISHING) ExtensionContext description) {
         try {
-            finishTransaction(description);
+            finishTransaction();
         } finally {
             closeEntityManagers();
         }
@@ -242,33 +256,101 @@ public class TestEntityResources {
         closeEntityManagers();
     }
 
-    private void finishTransaction(ExtensionContext description) {
-        if (runsInTransaction(description)) {
-            try {
-                final int status = userTransaction.getStatus();
-                if(status == Status.STATUS_ACTIVE) {
-                    LOG.debug("Committing TX");
-                    userTransaction.commit();
-                } else if (status == Status.STATUS_MARKED_ROLLBACK) {
-                    LOG.debug("Rolling back TX marked as rollback");
-                    userTransaction.rollback();
-                } else if (status == Status.STATUS_NO_TRANSACTION) {
-                    LOG.warn("No transaction active at the end of the test, though the test runs in one");
-                }
-            } catch (SystemException | RollbackException | HeuristicMixedException |
-                     HeuristicRollbackException e) {
-                throw new CdiTestException("Committing user transaction failed", e);
+    /**
+     * End the transaction on the thread, whatever its state. Afterwards no transaction is associated with the thread.
+     * <p>
+     * The transaction that cdi-test began for the test is committed, or rolled back if it is marked rollback-only.
+     * If it was rolled back already, without the test asking for it (for example because it timed out), the test
+     * fails. A transaction that a test without a transaction of cdi-test left open is rolled back with a warning.
+     * </p>
+     */
+    private void finishTransaction() {
+        boolean begun = transactionBegun;
+        transactionBegun = false;
+        int status = status();
+        if (!begun) {
+            if (status != Status.STATUS_NO_TRANSACTION) {
+                LOG.warn("Closing open user transaction after test: {}", currentTransaction());
+                endAssociation();
             }
-        } else {
-            try {
-                if (userTransaction.getStatus() != Status.STATUS_NO_TRANSACTION) {
-                    LOG.warn("Closing open user transaction after test: {}", userTransaction);
-                    userTransaction.rollback();
-                }
-            } catch (SystemException e) {
-                throw new CdiTestException("Closing user transaction failed", e);
+            return;
+        }
+        switch (status) {
+            case Status.STATUS_ACTIVE -> commit();
+            case Status.STATUS_MARKED_ROLLBACK -> {
+                LOG.debug("Rolling back TX marked as rollback");
+                endAssociation();
+            }
+            case Status.STATUS_NO_TRANSACTION ->
+                    LOG.warn("No transaction active at the end of the test, though the test runs in one");
+            default -> {
+                Transaction transaction = currentTransaction();
+                endAssociation();
+                throw new CdiTestException("The transaction of the test is in status " + statusName(status)
+                                           + " at the end of the test: it was rolled back without the test asking"
+                                           + " for it, for example because it timed out. Its changes are lost."
+                                           + " Transaction: " + transaction);
             }
         }
+    }
+
+    private void commit() {
+        LOG.debug("Committing TX");
+        try {
+            userTransaction.commit();
+        } catch (SystemException | RollbackException | HeuristicMixedException | HeuristicRollbackException
+                 | RuntimeException e) {
+            endAssociation();
+            throw new CdiTestException("Committing user transaction failed", e);
+        }
+    }
+
+    /**
+     * Roll back the transaction on the thread if that is still possible, and end its association with the thread
+     * in any case.
+     */
+    private static void endAssociation() {
+        jakarta.transaction.TransactionManager transactionManager = TransactionManager.transactionManager();
+        try {
+            int status = transactionManager.getStatus();
+            if (status == Status.STATUS_ACTIVE || status == Status.STATUS_MARKED_ROLLBACK) {
+                transactionManager.rollback();
+            }
+        } catch (SystemException | RuntimeException e) {
+            LOG.warn("rolling back the transaction on the thread failed", e);
+        } finally {
+            try {
+                if (transactionManager.getTransaction() != null) {
+                    transactionManager.suspend();
+                }
+            } catch (SystemException e) {
+                throw new CdiTestException("ending the transaction on the thread failed", e);
+            }
+        }
+    }
+
+    private static int status() {
+        try {
+            return TransactionManager.transactionManager().getStatus();
+        } catch (SystemException e) {
+            throw new CdiTestException("reading the transaction status failed", e);
+        }
+    }
+
+    private static String statusName(int status) {
+        return switch (status) {
+            case Status.STATUS_ACTIVE -> "ACTIVE";
+            case Status.STATUS_MARKED_ROLLBACK -> "MARKED_ROLLBACK";
+            case Status.STATUS_PREPARED -> "PREPARED";
+            case Status.STATUS_COMMITTED -> "COMMITTED";
+            case Status.STATUS_ROLLEDBACK -> "ROLLEDBACK";
+            case Status.STATUS_UNKNOWN -> "UNKNOWN";
+            case Status.STATUS_NO_TRANSACTION -> "NO_TRANSACTION";
+            case Status.STATUS_PREPARING -> "PREPARING";
+            case Status.STATUS_COMMITTING -> "COMMITTING";
+            case Status.STATUS_ROLLING_BACK -> "ROLLING_BACK";
+            default -> String.valueOf(status);
+        };
     }
 
     private void closeEntityManagers() {

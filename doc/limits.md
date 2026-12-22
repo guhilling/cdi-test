@@ -17,5 +17,12 @@
 - **Mockito** must be on the class path, also if you use another mocking framework. `cdi-test-core` brings it.
 - **Persistence:** JTA units need Hibernate; a JTA unit with EclipseLink fails with a `CdiTestException`. The pool of
   a JTA unit has at most 20 connections. EJBs get a scope, but no other EJB services.
+- **`EntityManager` of a JTA unit outside of a transaction:** an application server gives each call a new
+  persistence context. cdi-test keeps one per thread until the test ends, and clears it only after a JTA transaction
+  on the thread in which the same unit was used (see [Persistence](persistence.md#injection)). Until then, entities
+  that were read stay managed, and `find` returns them as they were read: it does not see changes made with plain
+  JDBC, through another unit, on another thread, or in a transaction that did not use the unit. Call `clear()` to
+  read again. Writes are refused only through the injected `EntityManager`; the object of `getDelegate()` or
+  `unwrap()` is not checked.
 - **Configuration:** a required property needs a value when the container starts, and objects that live longer than
   a test keep the values they read (see [Configuration](configuration.md)).

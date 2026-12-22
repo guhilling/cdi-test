@@ -24,9 +24,19 @@ public class EntityManagerProducer {
 - `@Inject UserTransaction` gives the JTA `UserTransaction`, and `@Transactional` on beans works.
 - Each unit has one `EntityManagerFactory` for the whole test run, so its schema is created once.
 
-The injected `EntityManager` behaves as in an application server. Behind it is one `EntityManager` per JTA transaction
-(for a JTA unit) or else one per thread; cdi-test closes them when the transaction or the test ends. `close()` on the
-injected one throws an `IllegalStateException`.
+The injected `EntityManager` is a proxy that hands each call on:
+
+- For a JTA unit, while the thread has a JTA transaction, to one `EntityManager` per transaction, as in an
+  application server. It is closed when the transaction ends.
+- Otherwise, and always for a resource-local unit, to one `EntityManager` per thread, kept until the test ends. An
+  application server gives a JTA unit a new persistence context for each call instead. For a JTA unit, cdi-test
+  clears this `EntityManager` after each JTA transaction on the thread in which the unit was used, so a `find` after
+  a `@Transactional` call sees what the call committed.
+- For a JTA unit without a transaction, `persist`, `merge`, `remove`, `refresh`, `flush`, `lock` and `find` with a
+  lock throw a `TransactionRequiredException`, as in an application server. Run such code in a transaction (for
+  example without `@Transactional(NEVER)` on the test), or use a resource-local unit.
+
+cdi-test closes all of them when the test ends. `close()` on the injected one throws an `IllegalStateException`.
 
 ## Transactions
 
@@ -149,6 +159,10 @@ Write one bean that implements `DatabaseCleaner` (package `de.hilling.junit.cdi.
 [tutorial](tutorial.md). Before the transaction of each test begins, cdi-test calls it with a JDBC connection for each
 unit that a `@PersistenceContext` or `@PersistenceUnit` injection point names anywhere in the application. The
 connection has auto-commit off, and the cleaner must commit itself. If it throws, the test fails.
+
+The cleaner deletes rows behind the back of the JPA provider, and the `EntityManagerFactory` of a unit lives for the
+whole run. So after each clean of a unit, cdi-test empties its shared cache (`getCache().evictAll()`), and neither
+EclipseLink's object cache, which is on by default, nor Hibernate's second-level cache returns deleted entities.
 
 ## EJBs
 

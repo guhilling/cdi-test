@@ -422,7 +422,7 @@ public class TestEntityResources {
         }
     }
 
-    private static String statusName(int status) {
+    static String statusName(int status) {
         return switch (status) {
             case Status.STATUS_ACTIVE -> "ACTIVE";
             case Status.STATUS_MARKED_ROLLBACK -> "MARKED_ROLLBACK";

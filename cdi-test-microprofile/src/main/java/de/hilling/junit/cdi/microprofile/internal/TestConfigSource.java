@@ -2,6 +2,7 @@ package de.hilling.junit.cdi.microprofile.internal;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 import jakarta.enterprise.inject.Vetoed;
 
@@ -28,7 +29,7 @@ public final class TestConfigSource implements ConfigSource {
 
     static final String NAME = "cdi-test @ConfigPropertyValue";
 
-    private static volatile Map<String, String> values = Map.of();
+    private static final AtomicReference<Map<String, String>> VALUES = new AtomicReference<>(Map.of());
 
     /**
      * Called by the service loader.
@@ -38,26 +39,26 @@ public final class TestConfigSource implements ConfigSource {
     }
 
     static void setValues(Map<String, String> testValues) {
-        values = Map.copyOf(testValues);
+        VALUES.set(Map.copyOf(testValues));
     }
 
     static void clear() {
-        values = Map.of();
+        VALUES.set(Map.of());
     }
 
     @Override
     public Map<String, String> getProperties() {
-        return values;
+        return VALUES.get();
     }
 
     @Override
     public Set<String> getPropertyNames() {
-        return values.keySet();
+        return VALUES.get().keySet();
     }
 
     @Override
     public String getValue(String propertyName) {
-        return values.get(propertyName);
+        return VALUES.get().get(propertyName);
     }
 
     @Override

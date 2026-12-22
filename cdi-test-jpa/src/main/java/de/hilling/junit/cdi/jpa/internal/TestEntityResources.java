@@ -340,14 +340,13 @@ public class TestEntityResources {
             }
         } catch (SystemException | RuntimeException e) {
             LOG.warn("rolling back the transaction on the thread failed", e);
-        } finally {
-            try {
-                if (transactionManager.getTransaction() != null) {
-                    transactionManager.suspend();
-                }
-            } catch (SystemException e) {
-                throw new CdiTestException("ending the transaction on the thread failed", e);
+        }
+        try {
+            if (transactionManager.getTransaction() != null) {
+                transactionManager.suspend();
             }
+        } catch (SystemException e) {
+            throw new CdiTestException("ending the transaction on the thread failed", e);
         }
     }
 

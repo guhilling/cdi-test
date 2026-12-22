@@ -137,7 +137,12 @@ to do".
     `@ConfigProperties` objects keep the values of the container start, and beans that live longer than one test
     (`@Singleton`, `@TestSuiteScoped`) keep what they read when they were created.
 - **New transitive dependencies:** `slf4j-api` (core and jpa); in `cdi-test-jpa` Agroal 3.3 (`agroal-api`,
-  `agroal-pool`, `agroal-narayana`) and Narayana 7.3 instead of 7.0, which brings Infinispan 16 and ProtoStream 6.
+  `agroal-pool`, `agroal-narayana`) and Narayana 7.3 instead of 7.0. Narayana comes once, as the jars `cdi`, `jta`,
+  `arjuna` and `common`; the jar `narayana-jta` is gone, which held the same classes a second time and brought
+  Infinispan, JGroups, RxJava, Jackson and Caffeine. Narayana needs Infinispan only for an object store that cdi-test
+  does not configure (`InfinispanSlots`). If you use Narayana's JDBC driver, JMS integration or TXOJ, which were only
+  in `narayana-jta`, declare `org.jboss.narayana.jta:jdbc`, `org.jboss.narayana.jta:jms` or
+  `org.jboss.narayana.arjunacore:txoj`.
 
 ### New
 
@@ -152,8 +157,8 @@ to do".
 - Several JTA units with a JDBC URL can take part in one transaction.
 - Each jar has an `Automatic-Module-Name` (`de.hilling.junit.cdi.api`, `de.hilling.junit.cdi.core`,
   `de.hilling.junit.cdi.jpa`, `de.hilling.junit.cdi.microprofile`), and no package is in more than one jar.
-  `cdi-test-jpa` still needs the class path: Narayana 7.3 brings `infinispan-core`, which cannot be an automatic
-  module.
+  The dependencies of `cdi-test-jpa` resolve as modules too, without `infinispan-core`, which cannot be an automatic
+  module. The build does not run tests on the module path.
 - The documentation at [cdi-test.hilling.de](https://cdi-test.hilling.de) is rewritten, with a [tutorial](doc/tutorial.md);
   every Java example on it is a test in the build.
 

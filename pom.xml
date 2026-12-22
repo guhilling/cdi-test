@@ -257,8 +257,7 @@
                 <configuration>
                     <!--
                         With an Automatic-Module-Name in the manifest the plugin would put all dependencies on the
-                        module path, and some of them (infinispan-core) are no valid automatic modules. Keep the
-                        class path, as before.
+                        module path. Keep the class path, as before.
                     -->
                     <legacyMode>true</legacyMode>
                 </configuration>

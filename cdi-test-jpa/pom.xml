@@ -26,19 +26,19 @@
             <groupId>org.jboss.weld.module</groupId>
             <artifactId>weld-jta</artifactId>
         </dependency>
+        <!--
+            Narayana as separate jars: cdi (the interceptors for @Transactional) brings jta, arjuna and common. Not the
+            jar narayana-jta, which holds the same classes again and declares the dependencies of all its parts.
+            Infinispan is only used by an object store that cdi-test does not configure (InfinispanSlots).
+        -->
         <dependency>
             <groupId>org.jboss.narayana.jta</groupId>
             <artifactId>cdi</artifactId>
             <version>${version.narayana}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.jboss.narayana.jta</groupId>
-            <artifactId>narayana-jta</artifactId>
-            <version>${version.narayana}</version>
             <exclusions>
                 <exclusion>
-                    <groupId>org.jboss.logmanager</groupId>
-                    <artifactId>jboss-logmanager</artifactId>
+                    <groupId>org.infinispan</groupId>
+                    <artifactId>infinispan-core</artifactId>
                 </exclusion>
             </exclusions>
         </dependency>

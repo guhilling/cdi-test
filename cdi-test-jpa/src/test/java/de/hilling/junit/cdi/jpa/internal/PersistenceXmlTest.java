@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +29,24 @@ class PersistenceXmlTest {
     @DisplayName("resource-local unit")
     void resourceLocalUnit() {
         assertFalse(PersistenceXml.find("cdi-test-local").orElseThrow().jta());
+    }
+
+    @Test
+    @DisplayName("all units, in the order of the file")
+    void allUnits() {
+        assertEquals(List.of("cdi-test", "cdi-test-second-jta", "cdi-test-localcopy", "cdi-test-local",
+                             "cdi-test-eclipselink", "cdi-test-eclipselink-jta"),
+                     PersistenceXml.all().stream().map(PersistenceXml.Unit::name).toList());
+    }
+
+    @Test
+    @DisplayName("the JTA units with a JDBC URL get a data source of cdi-test")
+    void unitsWithDataSource() {
+        assertEquals(List.of("cdi-test", "cdi-test-second-jta", "cdi-test-eclipselink-jta"),
+                     PersistenceXml.all().stream()
+                                   .filter(unit -> JtaDataSources.url(unit) != null)
+                                   .map(PersistenceXml.Unit::name)
+                                   .toList());
     }
 
     @Test

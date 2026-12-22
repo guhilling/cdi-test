@@ -130,9 +130,14 @@ Outside of a transaction the connections are in auto-commit mode. A unit with a 
 its own connections; then they must take part in the JTA transaction themselves. A URL that is set only outside of
 `persistence.xml`, for example in `hibernate.properties`, is not seen by cdi-test.
 
-Several such units can take part in one transaction, each with a one-phase commit ("last resource"). The file
-`jbossts-properties.xml` of `cdi-test-jpa` allows this. If your tests bring their own `jbossts-properties.xml`, copy
-these entries into it:
+Their connections take part in the transaction with a one-phase commit, as "last resources". Several such units can
+take part in one transaction. Narayana allows this only with its setting `allowMultipleLastResources`, and once it is
+set, Narayana warns that a commit across several of them is unsafe: a failure between the commits leaves the
+databases out of step. cdi-test sets it only if `persistence.xml` has more than one unit that gets a pool; then
+Narayana warns once in a test run (ARJUNA012142, ARJUNA012139, and ARJUNA012141 for the first transaction that uses
+several). With a single such unit there is no warning.
+
+If your tests bring their own `jbossts-properties.xml`, copy these entries of the one in `cdi-test-jpa` into it:
 
 <!-- snippet: cdi-test-jpa/src/main/resources/jbossts-properties.xml#jta-connections -->
 ```xml
@@ -141,13 +146,9 @@ these entries into it:
 
 <!--
   The connections of a JTA unit with a JDBC URL take part in the transaction as "last resources" (one-phase
-  commit, after all two-phase resources; Agroal marks them with org.jboss.tm.LastResource). Allow several of them,
-  so a test can use two such units in one transaction.
+  commit, after all two-phase resources; Agroal marks them with org.jboss.tm.LastResource).
 -->
 <entry key="JTAEnvironmentBean.lastResourceOptimisationInterfaceClassName">org.jboss.tm.LastResource</entry>
-<entry key="CoreEnvironmentBean.allowMultipleLastResources">true</entry>
-<!-- warn only for the first transaction with several of them -->
-<entry key="CoreEnvironmentBean.disableMultipleLastResourcesWarning">true</entry>
 ```
 
 ## Resource-local units

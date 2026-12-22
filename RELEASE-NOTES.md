@@ -64,8 +64,10 @@ to do".
   - A JTA unit with a JDBC URL in `persistence.xml` gets its connections from a pool of cdi-test (see "Behaviour
     changes"). The pool settings of the provider, such as `hibernate.connection.pool_size`, no longer apply to it.
   - If your tests bring their own `jbossts-properties.xml`, copy the new entries of the one in `cdi-test-jpa` (see
-    [Persistence](doc/persistence.md#connections-of-jta-units)); without them, two JTA units cannot take part in one
-    transaction.
+    [Persistence](doc/persistence.md#connections-of-jta-units)).
+  - Since 6.0.0-RC1: with a single such unit, Narayana no longer warns that several "last resources" are allowed
+    (ARJUNA012142, ARJUNA012139). cdi-test allows several only if `persistence.xml` has more than one such unit,
+    instead of in its `jbossts-properties.xml`.
   - JTA units with EclipseLink do not work, because cdi-test cannot connect EclipseLink to the transaction manager.
     They are now refused with a `CdiTestException` when the first test uses them. Use Hibernate, or make the unit
     resource-local.

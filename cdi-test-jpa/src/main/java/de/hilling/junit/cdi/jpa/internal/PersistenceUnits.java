@@ -3,6 +3,7 @@ package de.hilling.junit.cdi.jpa.internal;
 import jakarta.enterprise.inject.spi.BeanManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
+import jakarta.persistence.PersistenceUnitTransactionType;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,6 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import de.hilling.junit.cdi.CdiTestException;
 import de.hilling.junit.cdi.ContextControlWrapper;
 import io.agroal.api.AgroalDataSource;
 
@@ -93,6 +95,7 @@ final class PersistenceUnits {
             }
             try {
                 factory = Persistence.createEntityManagerFactory(unitName, props);
+                verifySupported(unitName, factory);
             } catch (RuntimeException e) {
                 if (dataSource != null) {
                     dataSource.close();
@@ -106,6 +109,21 @@ final class PersistenceUnits {
             }
         }
         return factory;
+    }
+
+    /**
+     * cdi-test cannot connect EclipseLink to the JTA transaction: EclipseLink finds the transaction manager only through
+     * JNDI or a server platform of its own.
+     */
+    private static void verifySupported(String unitName, EntityManagerFactory factory) {
+        if (factory.getTransactionType() == PersistenceUnitTransactionType.JTA
+            && factory.getClass().getName().startsWith("org.eclipse.persistence.")) {
+            factory.close();
+            throw new CdiTestException("Persistence unit " + unitName + " is a JTA unit with EclipseLink. cdi-test"
+                                       + " supports JTA units only with Hibernate. Use Hibernate for this unit, or"
+                                       + " make it a resource-local unit (transaction-type=\"RESOURCE_LOCAL\") and"
+                                       + " use entityManager.getTransaction().");
+        }
     }
 
     /**

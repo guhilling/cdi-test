@@ -127,7 +127,8 @@ What is different:
   with every JDBC driver, no XA driver and no JNDI needed. cdi-test reads the URL, ``user``, ``password`` and
   ``driver`` from ``persistence.xml``; Hibernate's own pool settings are not used for such a unit. A unit with a
   ``jta-data-source``, ``hibernate.connection.datasource`` or ``hibernate.connection.provider_class`` keeps it: then
-  its connections must take part in the JTA transaction themselves.
+  its connections must take part in the JTA transaction themselves. JTA units with EclipseLink are refused with a
+  message, because cdi-test cannot connect EclipseLink to the transaction manager.
 - **``DatabaseCleaner``** keeps its name but is now in the package ``de.hilling.junit.cdi.jpa``. It runs when each test starts,
   for every unit used by a ``@PersistenceContext`` or ``@PersistenceUnit`` injection point, and gets the connection
   through ``EntityManager.runWithConnection`` (Jakarta Persistence 3.2, so Hibernate 7 or EclipseLink 5). The

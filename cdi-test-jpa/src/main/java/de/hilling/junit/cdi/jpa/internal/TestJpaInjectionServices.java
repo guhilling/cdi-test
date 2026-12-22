@@ -16,6 +16,9 @@ public class TestJpaInjectionServices implements JpaInjectionServices {
     public static final String DEFAULT_TEST_PERSISTENCE_UNIT = "cdi-test";
 
     @Override
+    // S2095: the proxy holds no resource and close() on it throws; TestEntityResources closes the EntityManagers
+    // behind it.
+    @SuppressWarnings("java:S2095")
     public ResourceReferenceFactory<EntityManager> registerPersistenceContextInjectionPoint(
     InjectionPoint injectionPoint) {
         PersistenceContext persistenceContext = injectionPoint.getAnnotated().getAnnotation(PersistenceContext.class);

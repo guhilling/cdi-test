@@ -6,6 +6,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.concurrent.atomic.AtomicReference;
 
 import de.hilling.junit.cdi.ContextControlWrapper;
 
@@ -21,7 +22,7 @@ import de.hilling.junit.cdi.ContextControlWrapper;
 final class TransactionScopedEntityManager implements InvocationHandler {
 
     private final String unitName;
-    private volatile TestEntityResources testEntityResources;
+    private final AtomicReference<TestEntityResources> testEntityResources = new AtomicReference<>();
 
     private TransactionScopedEntityManager(String unitName) {
         this.unitName = unitName;
@@ -69,12 +70,8 @@ final class TransactionScopedEntityManager implements InvocationHandler {
     }
 
     private TestEntityResources testEntityResources() {
-        TestEntityResources resources = testEntityResources;
-        if (resources == null) {
-            // a client proxy, so it can be kept for the whole run
-            resources = ContextControlWrapper.getInstance().getContextualReference(TestEntityResources.class);
-            testEntityResources = resources;
-        }
-        return resources;
+        // a client proxy, so it can be kept for the whole run
+        return testEntityResources.updateAndGet(resources -> resources != null ? resources
+                : ContextControlWrapper.getInstance().getContextualReference(TestEntityResources.class));
     }
 }

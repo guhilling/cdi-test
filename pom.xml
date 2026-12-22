@@ -212,6 +212,7 @@
                         <excludeArtifact>test-core</excludeArtifact>
                         <excludeArtifact>test-jpa</excludeArtifact>
                         <excludeArtifact>test-microprofile</excludeArtifact>
+                        <excludeArtifact>docs-examples</excludeArtifact>
                     </excludeArtifacts>
                 </configuration>
             </plugin>

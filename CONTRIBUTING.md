@@ -19,14 +19,18 @@ What you need:
 
 - A server `central` in `~/.m2/settings.xml` with a user token generated in the portal.
 - A GPG key for signing; the `release` profile signs all artifacts.
-- Java 17 or newer and Maven 3.6 or newer.
+- Java 17 or newer and Maven 3.9.2 or newer.
 
 Steps:
 
 1. `main` is green, and `RELEASE-NOTES.md` describes the release.
-2. Optional dry run that builds and signs the bundle without uploading it:
-   `mvn -Prelease deploy -DskipPublishing=true`. The bundle is in `target/central-publishing/`.
-3. `mvn release:prepare` sets the version, tags and pushes.
-4. `mvn release:perform` builds the tag with the `release` profile and uploads one bundle. The plugin waits until
-   the portal has validated it and then publishes it (`autoPublish`); a published release cannot be taken back.
+2. `mvn release:prepare` sets the version, tags and pushes.
+3. `mvn release:perform` builds the tag with the `release` profile, signs it and uploads one bundle with the four
+   published modules and the parent. The integration tests are skipped (`skipPublishing` in `integration-tests/pom.xml`).
+4. The deployment waits in the portal (`autoPublish` is off). Check it under "Deployments" at
+   https://central.sonatype.com: the list of components, and that validation passed. Then press "Publish", or
+   "Drop" to discard it. A published release cannot be taken back.
 5. Create the GitHub release from the tag with the text from `RELEASE-NOTES.md`.
+
+There is no dry run that builds the bundle without uploading it: `-DskipPublishing=true` on the command line skips
+every module. Step 4 is the check.

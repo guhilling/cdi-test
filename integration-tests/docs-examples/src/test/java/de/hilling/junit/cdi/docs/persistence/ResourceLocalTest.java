@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
- * Statement of docs/persistence.md: a resource-local unit gets no transaction from cdi-test.
+ * Statement of doc/persistence.md: a resource-local unit gets no transaction from cdi-test.
  */
 @ExtendWith(CdiTestJunitExtension.class)
 class ResourceLocalTest {

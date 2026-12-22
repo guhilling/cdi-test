@@ -5,9 +5,11 @@ import de.hilling.junit.cdi.microprofile.ConfigPropertyValue;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
- * Its {@link ConfigPropertyValue} is not read for the tests of subclasses.
+ * Its {@link ConfigPropertyValue} holds for the tests of its subclasses.
  */
+// tag::class[]
 @ExtendWith(CdiTestJunitExtension.class)
 @ConfigPropertyValue(name = "mail.sender", value = "base@example.com")
 abstract class ConfigBaseTest {
 }
+// end::class[]

@@ -2,7 +2,7 @@
 <!DOCTYPE properties SYSTEM "http://java.sun.com/dtd/properties.dtd">
 
 <!--
-  WARN: These arte the properties used for this particular testcase.
+  WARN: These are the properties used for this particular testcase.
 
   Do not consider this file as a full Narayana setup which is about to be used
   in some real application. Consult the documentation
@@ -15,6 +15,7 @@
     <entry key="ObjectStoreEnvironmentBean.communicationStore.objectStoreDir">target/tx-object-store</entry>
     <entry key="ObjectStoreEnvironmentBean.stateStore.objectStoreDir">target/tx-object-store</entry>
 
+    <!-- tag::jta-connections[] -->
     <!-- names this transaction manager in the Xids of enlisted connections; without it Narayana warns on each one -->
     <entry key="CoreEnvironmentBean.nodeIdentifier">cdi-test</entry>
 
@@ -27,5 +28,6 @@
     <entry key="CoreEnvironmentBean.allowMultipleLastResources">true</entry>
     <!-- warn only for the first transaction with several of them -->
     <entry key="CoreEnvironmentBean.disableMultipleLastResourcesWarning">true</entry>
+    <!-- end::jta-connections[] -->
 
 </properties>

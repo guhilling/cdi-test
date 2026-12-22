@@ -38,4 +38,16 @@ class WithoutTransactionTest {
         assertEquals(1, repository.count());
     }
     // end::method[]
+
+    // tag::rollback[]
+    @Test
+    void rollbackRemovesFlushedRows() throws Exception {
+        userTransaction.begin();
+        entityManager.persist(new Member("Ada"));
+        entityManager.flush();
+        userTransaction.rollback();
+
+        assertEquals(0, repository.count());
+    }
+    // end::rollback[]
 }

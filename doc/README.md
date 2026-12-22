@@ -26,7 +26,7 @@ list; [Arquillian](https://arquillian.org) deploys a test archive to an applicat
 - JUnit 6 and Mockito 5.
 - For configuration: MicroProfile Config 3.1.
 
-Projects on Jakarta EE 9 or 10 stay on cdi-test 5.0.x.
+Projects on Jakarta EE 10 stay on cdi-test 5.0.x, projects on Jakarta EE 9 on 4.x.
 
 ## About these pages
 

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
- * Uses the test implementation {@link FailingMailSender} of docs/mocks.md.
+ * Uses the test implementation {@link FailingMailSender} of doc/mocks.md.
  */
 @ExtendWith(CdiTestJunitExtension.class)
 class FailingMailSenderTest {

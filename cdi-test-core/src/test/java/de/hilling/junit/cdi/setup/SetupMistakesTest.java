@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -19,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +28,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.testkit.engine.EngineExecutionResults;
 import org.junit.platform.testkit.engine.EngineTestKit;
@@ -35,25 +39,39 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import de.hilling.junit.cdi.CdiTestException;
 import de.hilling.junit.cdi.CdiTestJunitExtension;
+import de.hilling.junit.cdi.InvocationTargetManager;
+import de.hilling.junit.cdi.beans.ConstructorInjected;
 import de.hilling.junit.cdi.beans.Person;
 import de.hilling.junit.cdi.service.BackendService;
 import de.hilling.junit.cdi.service.BackendServiceTestImplementation;
 import de.hilling.junit.cdi.service.OverriddenService;
 import de.hilling.junit.cdi.service.OverridingServiceImpl;
 import de.hilling.junit.cdi.service.SampleService;
+import de.hilling.junit.cdi.service.TestQualifier;
 
 /**
  * Mistakes in the set-up of a test that would otherwise go unnoticed are reported with a {@link CdiTestException}
  * (issue #218). Each nested class is a test with one such mistake; it is run with the JUnit test kit, not by the build
  * itself. The classes at the end show set-ups that are fine and must not be reported.
+ * <p>
+ * Only mocks that the test declares are checked: mocks in fields of the test instances, and mocks given to
+ * {@link InvocationTargetManager#addMock(Class, Object)}. A mock of an interface or a superclass replaces the bean
+ * behind it if exactly one bean fits. Other mocks, for example in a local variable, are values and never reported.
+ * </p>
  */
 class SetupMistakesTest {
 
     // --- mocks that cannot take effect
 
     @Test
-    void mockOfAnInterfaceIsReported() {
-        assertReported(MockOfAnInterface.class, OverriddenService.class.getName(), OverridingServiceImpl.class.getName());
+    void mockOfAnInterfaceWithSeveralBeansIsReported() {
+        assertReported(MockOfAnInterfaceWithSeveralBeans.class, Channel.class.getName(), MailChannel.class.getName(),
+                       SmsChannel.class.getName(), "several");
+    }
+
+    @Test
+    void mockOfAnInterfaceWhoseBeanCannotBeRedirectedIsReported() {
+        assertReported(MockOfAnInterfaceWhoseBeanCannotBeRedirected.class, FinalBean.class.getName(), "final");
     }
 
     @Test
@@ -62,29 +80,76 @@ class SetupMistakesTest {
     }
 
     @Test
-    void mockOfABeanWithoutPublicConstructorIsReported() {
-        assertReported(MockOfABeanWithoutPublicConstructor.class, NoPublicConstructorBean.class.getName(), "constructor");
-    }
-
-    @Test
-    void mockOfANestedBeanIsReported() {
-        assertReported(MockOfANestedBean.class, BeanHolder.NestedBean.class.getName(), "nested");
-    }
-
-    @Test
-    void mockCreatedInAFieldInitializerIsReported() {
-        assertReported(MockCreatedInAFieldInitializer.class, BackendService.class.getName(), "before the test started");
-    }
-
-    @Test
-    void mockitoExtensionBeforeCdiTestExtensionIsReported() {
-        assertReported(MockitoExtensionFirst.class, BackendService.class.getName(), "MockitoExtension");
+    void mockOfAProducedBeanIsReported() {
+        assertReported(MockOfAProducedBean.class, ProducedGreeting.class.getName(), "producer");
     }
 
     @Test
     void mockOfABeanWithActiveTestImplementationIsReported() {
         assertReported(MockOfABeanWithActiveTestImplementation.class, BackendService.class.getName(),
                        BackendServiceTestImplementation.class.getName());
+    }
+
+    @Test
+    void addMockOfAFinalBeanIsReported() {
+        assertReported(AddMockOfAFinalBean.class, FinalBean.class.getName(), "final");
+    }
+
+    @Test
+    void addMockOfAnInterfaceWithSeveralBeansIsReported() {
+        assertReported(AddMockOfAnInterfaceWithSeveralBeans.class, Channel.class.getName(), "several");
+    }
+
+    @Test
+    void addMockOfATypeWithoutBeanIsReported() {
+        assertReported(AddMockOfATypeWithoutBean.class, NoBean.class.getName(), "no bean");
+    }
+
+    // --- mocks that replace a bean
+
+    @Test
+    void mockOfAnInterfaceReplacesTheBeanBehindIt() {
+        assertPasses(MockOfAnInterface.class);
+    }
+
+    @Test
+    void mockOfAnInterfaceWithAQualifierReplacesTheQualifiedBean() {
+        assertPasses(MockOfAnInterfaceWithAQualifier.class);
+    }
+
+    @Test
+    void mockOfABeanWithoutPublicConstructorReplacesIt() {
+        assertPasses(MockOfABeanWithoutPublicConstructor.class);
+    }
+
+    @Test
+    void mockOfABeanWithAnInjectConstructorReplacesIt() {
+        assertPasses(MockOfABeanWithAnInjectConstructor.class);
+    }
+
+    @Test
+    void mockOfANestedBeanReplacesIt() {
+        assertPasses(MockOfANestedBean.class);
+    }
+
+    @Test
+    void mockCreatedInAFieldInitializerReplacesTheBean() {
+        assertPasses(MockCreatedInAFieldInitializer.class);
+    }
+
+    @Test
+    void mockitoExtensionBeforeCdiTestExtensionIsFine() {
+        assertPasses(MockitoExtensionFirst.class);
+    }
+
+    @Test
+    void addMockOfAnInterfaceReplacesTheBeanBehindIt() {
+        assertPasses(AddMockOfAnInterface.class);
+    }
+
+    @Test
+    void addMockOfANestedBeanReplacesIt() {
+        assertPasses(AddMockOfANestedBean.class);
     }
 
     // --- test implementations that cannot take effect
@@ -158,6 +223,31 @@ class SetupMistakesTest {
     @Test
     void mocksOfPlainCollaboratorsAreFine() {
         assertPasses(MocksOfPlainCollaborators.class);
+    }
+
+    @Test
+    void interfaceMockAsAValueIsFine() {
+        assertPasses(InterfaceMockAsAValue.class);
+    }
+
+    @Test
+    void deepStubsAreFine() {
+        assertPasses(DeepStubs.class);
+    }
+
+    @Test
+    void valueMockFromAMethodSourceIsFine() {
+        assertPasses(ValueMockFromAMethodSource.class);
+    }
+
+    @Test
+    void valueMockInAStaticConstantIsFine() {
+        assertPasses(ValueMockInAStaticConstant.class);
+    }
+
+    @Test
+    void localMockOfABeanThatCannotBeRedirectedIsFine() {
+        assertPasses(LocalMockOfABeanThatCannotBeRedirected.class);
     }
 
     @Test
@@ -241,6 +331,115 @@ class SetupMistakesTest {
 
     @ExtendWith(CdiTestJunitExtension.class)
     @ExtendWith(MockitoExtension.class)
+    static class MockOfAnInterfaceWithSeveralBeans {
+        @Mock
+        private Channel channel;
+
+        @Test
+        void test() {
+        }
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    @ExtendWith(MockitoExtension.class)
+    static class MockOfAnInterfaceWhoseBeanCannotBeRedirected {
+        @Mock
+        private Labelled labelled;
+        @Inject
+        private Consumer consumer;
+
+        @Test
+        void test() {
+            consumer.finalBean();
+        }
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    @ExtendWith(MockitoExtension.class)
+    static class MockOfAFinalBean {
+        @Mock
+        private FinalBean finalBean;
+        @Inject
+        private Consumer consumer;
+
+        @Test
+        void test() {
+            consumer.finalBean();
+        }
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    @ExtendWith(MockitoExtension.class)
+    static class MockOfAProducedBean {
+        @Mock
+        private ProducedGreeting greetingMock;
+        @Inject
+        private ProducedGreeting greeting;
+
+        @Test
+        void test() {
+            greeting.text();
+        }
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    @ExtendWith(MockitoExtension.class)
+    static class MockOfABeanWithActiveTestImplementation {
+        @Mock
+        private BackendService backendService;
+        @Inject
+        private BackendServiceTestImplementation testImplementation;
+        @Inject
+        private SampleService sampleService;
+
+        @Test
+        void test() {
+            sampleService.storePerson(new Person());
+        }
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    static class AddMockOfAFinalBean {
+        @Inject
+        private InvocationTargetManager invocationTargetManager;
+
+        @Test
+        void test() {
+            invocationTargetManager.addMock(FinalBean.class, mock(FinalBean.class));
+        }
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    static class AddMockOfAnInterfaceWithSeveralBeans {
+        @Inject
+        private InvocationTargetManager invocationTargetManager;
+
+        @Test
+        void test() {
+            invocationTargetManager.addMock(Channel.class, text -> "fake");
+        }
+    }
+
+    /**
+     * A type that no bean has.
+     */
+    interface NoBean {
+        String name();
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    static class AddMockOfATypeWithoutBean {
+        @Inject
+        private InvocationTargetManager invocationTargetManager;
+
+        @Test
+        void test() {
+            invocationTargetManager.addMock(NoBean.class, () -> "fake");
+        }
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    @ExtendWith(MockitoExtension.class)
     static class MockOfAnInterface {
         @Inject
         private BackendService backendService;
@@ -249,43 +448,70 @@ class SetupMistakesTest {
 
         @Test
         void test() {
-            backendService.storePerson(new Person());
+            when(overriddenService.serviceMethod()).thenReturn("mock");
+            assertEquals("mock", backendService.storePerson(new Person()));
+            assertEquals("QualifiedOverriddenServiceImpl", backendService.storePersonQualified(new Person()));
         }
     }
 
     @ExtendWith(CdiTestJunitExtension.class)
-    static class MockOfAFinalBean {
+    @ExtendWith(MockitoExtension.class)
+    static class MockOfAnInterfaceWithAQualifier {
         @Inject
-        private Consumer consumer;
+        private BackendService backendService;
+        @Mock
+        @TestQualifier
+        private OverriddenService overriddenService;
 
         @Test
         void test() {
-            mock(FinalBean.class);
-            consumer.finalBean();
+            when(overriddenService.serviceMethod()).thenReturn("mock");
+            assertEquals("mock", backendService.storePersonQualified(new Person()));
+            assertEquals("OverridingServiceImpl", backendService.storePerson(new Person()));
         }
     }
 
     @ExtendWith(CdiTestJunitExtension.class)
+    @ExtendWith(MockitoExtension.class)
     static class MockOfABeanWithoutPublicConstructor {
+        @Mock
+        private NoPublicConstructorBean noPublicConstructorBean;
         @Inject
         private Consumer consumer;
 
         @Test
         void test() {
-            mock(NoPublicConstructorBean.class);
-            consumer.noPublicConstructorBean();
+            when(noPublicConstructorBean.name()).thenReturn("mock");
+            assertEquals("mock", consumer.noPublicConstructorBean());
         }
     }
 
     @ExtendWith(CdiTestJunitExtension.class)
+    @ExtendWith(MockitoExtension.class)
+    static class MockOfABeanWithAnInjectConstructor {
+        @Mock
+        private ConstructorInjected constructorInjectedMock;
+        @Inject
+        private ConstructorInjected constructorInjected;
+
+        @Test
+        void test() {
+            assertNull(constructorInjected.getPerson());
+        }
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    @ExtendWith(MockitoExtension.class)
     static class MockOfANestedBean {
+        @Mock
+        private BeanHolder.NestedBean nestedBean;
         @Inject
         private Consumer consumer;
 
         @Test
         void test() {
-            mock(BeanHolder.NestedBean.class);
-            consumer.nestedBean();
+            when(nestedBean.name()).thenReturn("mock");
+            assertEquals("mock", consumer.nestedBean());
         }
     }
 
@@ -320,16 +546,35 @@ class SetupMistakesTest {
     }
 
     @ExtendWith(CdiTestJunitExtension.class)
-    static class MockOfABeanWithActiveTestImplementation {
+    static class AddMockOfAnInterface {
         @Inject
-        private BackendServiceTestImplementation testImplementation;
+        private BackendService backendService;
         @Inject
-        private SampleService sampleService;
+        private InvocationTargetManager invocationTargetManager;
 
         @Test
         void test() {
-            mock(BackendService.class);
-            sampleService.storePerson(new Person());
+            invocationTargetManager.addMock(OverriddenService.class, () -> "fake");
+            assertEquals("fake", backendService.storePerson(new Person()));
+        }
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    static class AddMockOfANestedBean {
+        @Inject
+        private Consumer consumer;
+        @Inject
+        private InvocationTargetManager invocationTargetManager;
+
+        @Test
+        void test() {
+            invocationTargetManager.addMock(BeanHolder.NestedBean.class, new BeanHolder.NestedBean() {
+                @Override
+                public String name() {
+                    return "fake";
+                }
+            });
+            assertEquals("fake", consumer.nestedBean());
         }
     }
 
@@ -477,6 +722,103 @@ class SetupMistakesTest {
             verify(backendService).storePerson(person);
             assertNotNull(createdBeforeTheTest);
             assertNotNull(runnable);
+        }
+    }
+
+    /**
+     * A plain class, no bean, that gets its collaborator by hand.
+     */
+    static class Greeter {
+        private final OverriddenService service;
+
+        Greeter(OverriddenService service) {
+            this.service = service;
+        }
+
+        String greet() {
+            return "hello " + service.serviceMethod();
+        }
+    }
+
+    /**
+     * A plain interface, no bean, whose method returns a type that a bean injects.
+     */
+    interface ServiceDirectory {
+        OverriddenService overriddenService();
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    static class InterfaceMockAsAValue {
+        @Inject
+        private BackendService backendService;
+
+        @Test
+        void test() {
+            OverriddenService value = mock(OverriddenService.class);
+            when(value.serviceMethod()).thenReturn("value");
+            assertEquals("hello value", new Greeter(value).greet());
+            assertEquals("OverridingServiceImpl", backendService.storePerson(new Person()));
+        }
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    static class DeepStubs {
+        @Inject
+        private BackendService backendService;
+
+        @Test
+        void test() {
+            ServiceDirectory directory = mock(ServiceDirectory.class, RETURNS_DEEP_STUBS);
+            when(directory.overriddenService().serviceMethod()).thenReturn("deep");
+            assertEquals("deep", directory.overriddenService().serviceMethod());
+            assertEquals("OverridingServiceImpl", backendService.storePerson(new Person()));
+        }
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    static class ValueMockFromAMethodSource {
+        @Inject
+        private BackendService backendService;
+
+        static Stream<OverriddenService> services() {
+            OverriddenService service = mock(OverriddenService.class);
+            when(service.serviceMethod()).thenReturn("value");
+            return Stream.of(service);
+        }
+
+        @ParameterizedTest
+        @MethodSource("services")
+        void test(OverriddenService service) {
+            assertEquals("hello value", new Greeter(service).greet());
+            assertEquals("OverridingServiceImpl", backendService.storePerson(new Person()));
+        }
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    static class ValueMockInAStaticConstant {
+        private static final OverriddenService VALUE = mock(OverriddenService.class);
+        @Inject
+        private BackendService backendService;
+
+        @Test
+        void test() {
+            when(VALUE.serviceMethod()).thenReturn("value");
+            assertEquals("hello value", new Greeter(VALUE).greet());
+            assertEquals("OverridingServiceImpl", backendService.storePerson(new Person()));
+        }
+    }
+
+    @ExtendWith(CdiTestJunitExtension.class)
+    static class LocalMockOfABeanThatCannotBeRedirected {
+        @Inject
+        private Consumer consumer;
+
+        @Test
+        void test() {
+            FinalBean value = mock(FinalBean.class);
+            when(value.name()).thenReturn("value");
+            assertEquals("value", value.name());
+            assertEquals("real", consumer.finalBean());
         }
     }
 

@@ -20,6 +20,8 @@ public class H2DatabaseCleaner implements DatabaseCleaner {
 
     private static volatile SQLException failure;
 
+    private static volatile String failBeforeCommitOn;
+
     /**
      * Let every following run fail with the given exception.
      *
@@ -27,6 +29,16 @@ public class H2DatabaseCleaner implements DatabaseCleaner {
      */
     static void failWith(SQLException exception) {
         failure = exception;
+    }
+
+    /**
+     * Let every following run on the database with the given JDBC URL delete the rows as usual, then fail before it
+     * commits, so the deletes are left uncommitted on the connection.
+     *
+     * @param url JDBC URL of the database, {@code null} to clean again.
+     */
+    static void failBeforeCommitOn(String url) {
+        failBeforeCommitOn = url;
     }
 
     public void run(Connection connection) throws SQLException {
@@ -44,6 +56,10 @@ public class H2DatabaseCleaner implements DatabaseCleaner {
             if(!tableName.equals("SEQUENCE")) {
                 connection.prepareStatement("delete from " + tableName).execute();
             }
+        }
+        String failingUrl = failBeforeCommitOn;
+        if (failingUrl != null && failingUrl.equals(connection.getMetaData().getURL())) {
+            throw new SQLException("cleaner fails on purpose before it commits the deletes on " + failingUrl);
         }
         connection.commit();
     }

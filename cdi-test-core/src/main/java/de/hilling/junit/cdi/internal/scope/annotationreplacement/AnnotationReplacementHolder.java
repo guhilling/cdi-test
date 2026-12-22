@@ -1,8 +1,8 @@
 package de.hilling.junit.cdi.internal.scope.annotationreplacement;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.Reader;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
@@ -13,12 +13,28 @@ import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 
 import de.hilling.junit.cdi.CdiTestException;
 
 /**
  * Load annotation replacements and provide them to the replacer.
+ * <p>
+ * The replacements are read from every file {@code cdi-test-annotations.properties} on the class path. The files are
+ * read with {@link Properties#load(Reader)} as UTF-8, so the usual properties syntax applies: each entry has the name
+ * of an annotation as key and the name of its replacement as value, separated by {@code :} or {@code =}; spaces
+ * around the separator, blank lines and comments ({@code #} or {@code !}) are allowed. For example:
+ * </p>
+ * <pre>
+ * # inject @EJB fields like @Inject fields
+ * jakarta.ejb.EJB = jakarta.inject.Inject
+ * </pre>
+ * <p>
+ * Wherever the annotation is found on a class, a field, a method or a constructor of a bean, the replacement is added.
+ * The original annotation stays: it is not removed. The members of a replacement annotation have their default values.
+ * If several files name the same annotation, one of them wins.
+ * </p>
  */
 public class AnnotationReplacementHolder {
 
@@ -66,28 +82,25 @@ public class AnnotationReplacementHolder {
 
     @SuppressWarnings("unchecked")
     private void addConfigurationFrom(URL url) throws IOException {
-        try (BufferedReader in = new BufferedReader(
-                new InputStreamReader(url.openStream(), StandardCharsets.UTF_8))) {
-            String inputLine;
-            while ((inputLine = in.readLine()) != null) {
-                if (inputLine.trim().startsWith("#")) {
-                    continue;
+        Properties properties = new Properties();
+        try (Reader in = new InputStreamReader(url.openStream(), StandardCharsets.UTF_8)) {
+            properties.load(in);
+        }
+        for (String annotationName : properties.stringPropertyNames()) {
+            String replacementName = properties.getProperty(annotationName).trim();
+            try {
+                Class<? extends Annotation> oldAnnotation = (Class<? extends Annotation>) Class.forName(annotationName);
+                final Class<? extends Annotation> replacmentAnnotation = (Class<? extends Annotation>) Class.forName(replacementName);
+                final Object replacementProxy = Proxy.newProxyInstance(getClass().getClassLoader(),
+                                                                       new Class[]{replacmentAnnotation},
+                                                                       new AnnotationInvocationHandler(replacmentAnnotation));
+                if (replacementProxy instanceof Annotation) {
+                    replacementMap.put(oldAnnotation, (Annotation) replacementProxy);
+                } else {
+                    throw new CdiTestException("class " + replacmentAnnotation + " is not an annotation");
                 }
-                String[] split = inputLine.split(":", 2);
-                try {
-                    Class<? extends Annotation> oldAnnotation = (Class<? extends Annotation>) Class.forName(split[0]);
-                    final Class<? extends Annotation> replacmentAnnotation = (Class<? extends Annotation>) Class.forName(split[1]);
-                    final Object replacementProxy = Proxy.newProxyInstance(getClass().getClassLoader(),
-                                                                           new Class[]{replacmentAnnotation},
-                                                                           new AnnotationInvocationHandler(replacmentAnnotation));
-                    if (replacementProxy instanceof Annotation) {
-                        replacementMap.put(oldAnnotation, (Annotation) replacementProxy);
-                    } else {
-                        throw new CdiTestException("class " + replacmentAnnotation + " is not an annotation");
-                    }
-                } catch (ClassNotFoundException e) {
-                    throw new CdiTestException("unable to load specified class", e);
-                }
+            } catch (ClassNotFoundException e) {
+                throw new CdiTestException("unable to load specified class in " + url, e);
             }
         }
     }
@@ -122,7 +135,8 @@ public class AnnotationReplacementHolder {
             case "toString":
                 return replacmentAnnotation.getCanonicalName();
             default:
-                return null;
+                // a member of the annotation: there is no value but the default value
+                return method.getDefaultValue();
             }
         }
     }

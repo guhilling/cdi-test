@@ -15,8 +15,8 @@ public enum TestState {
     /**
      * Unit test is about to start.
      * <p>
-     *     The event will be sent just before the test method is called.
-     *     The CDI scopes for the test are already active.
+     *     The event will be sent before the {@code @BeforeEach} methods and the test method are called.
+     *     The CDI scopes for the test are already active, and the test instance is injected.
      * </p>
      */
     STARTED,

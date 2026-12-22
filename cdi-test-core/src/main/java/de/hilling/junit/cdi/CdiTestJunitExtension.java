@@ -47,8 +47,10 @@ import de.hilling.junit.cdi.scope.TestState;
  * }
  * </pre>
  * <p>
- * If the {@code MockitoExtension} is registered first, it creates the mocks before the test starts, so they cannot
- * replace beans. A test with such a mock of a bean that it uses fails with a {@link CdiTestException}.
+ * The mocks in the fields of the test instances replace their beans right before the test method, after the
+ * {@code @BeforeEach} methods, in either order of the two extensions. Registered after this extension, the
+ * {@code MockitoExtension} creates the mocks while the test has started, so a mock of a bean's own class replaces the
+ * bean in the {@code @BeforeEach} methods too.
  * </p>
  */
 public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeAllCallback, AfterAllCallback, BeforeEachCallback,

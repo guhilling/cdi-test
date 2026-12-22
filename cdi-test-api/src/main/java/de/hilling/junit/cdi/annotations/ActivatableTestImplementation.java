@@ -24,8 +24,10 @@ import de.hilling.junit.cdi.scope.TestScoped;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface ActivatableTestImplementation {
     /**
-     * Enumerates the classes and/or interfaces that should be replaced by the injected bean.
-     * @return activatable beans.
+     * The bean classes that the test implementation replaces. Without a value, it replaces its superclass. Calls are
+     * redirected by the class of the bean, so an interface has no effect, and a test that activates such a test
+     * implementation fails.
+     * @return the replaced bean classes.
      */
     Class<?>[] value() default {};
 
@@ -36,13 +38,13 @@ public @interface ActivatableTestImplementation {
         private static final long serialVersionUID = 1L;
 
         /**
-         * The classes and/or interfaces to be replaced.
+         * The bean classes to be replaced.
          */
         private final Class<?>[] value;
 
         /**
-         * Create an annotation that replaces the given classes and/or interfaces.
-         * @param value the classes and/or interfaces to be replaced.
+         * Create an annotation that replaces the given bean classes.
+         * @param value the bean classes to be replaced.
          * @return the annotation.
          */
         public static Literal of(Class<?>... value) {

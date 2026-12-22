@@ -44,7 +44,7 @@ jobs:
     # newest older cache and download only what is new.
     - name: Restore Maven repository
       id: maven-cache
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: ~/.m2/repository
         key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
@@ -69,7 +69,7 @@ jobs:
     # sonar:sonar), so its repository holds what every other job needs.
     - name: Save Maven repository
       if: ${{ matrix.java == '17' && steps.maven-cache.outputs.cache-hit != 'true' }}
-      uses: actions/cache/save@v5
+      uses: actions/cache/save@v6
       with:
         path: ~/.m2/repository
         key: ${{ steps.maven-cache.outputs.cache-primary-key }}

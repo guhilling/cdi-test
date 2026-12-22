@@ -39,7 +39,7 @@ jobs:
 
     # Read-only: the cache is saved by the JDK 17 job of maven.yml.
     - name: Restore Maven repository
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: ~/.m2/repository
         key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}

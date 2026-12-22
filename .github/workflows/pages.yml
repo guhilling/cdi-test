@@ -43,8 +43,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Wheels only (no setup scripts run) and exactly the files whose hashes requirements.txt lists.
       - name: Install the site generator's dependencies
-        run: pip install -r .github/scripts/requirements.txt
+        run: |
+          pip install --only-binary :all: --require-hashes -r .github/scripts/requirements.txt
 
       - name: Test the site generator
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v

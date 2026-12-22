@@ -23,6 +23,8 @@ jobs:
               -Dsonar.host.url=https://sonarcloud.io
               -Dsonar.organization=guhilling-github
               -Dsonar.projectKey=de.hilling.junit.cdi:cdi-test
+              -Dsonar.python.coverage.reportPaths=target/coverage-python.xml
+              '-Dsonar.coverage.exclusions=.github/scripts/test_*.py'
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -49,6 +51,14 @@ jobs:
         restore-keys: maven-${{ runner.os }}-
     - name: Maven Build JDK ${{ matrix.java }}
       run: mvn -B package --file pom.xml -DskipTests
+    # The site generator (.github/scripts/build-site.py) is Python: its coverage comes from its own
+    # tests, measured with coverage.py, and goes to Sonar next to JaCoCo's. Its tests are not code to cover.
+    - name: Coverage of the site generator
+      if: ${{ matrix.java == '17' && env.SONAR_TOKEN != '' }}
+      run: |
+        pip install --only-binary :all: --require-hashes -r .github/scripts/requirements.txt -r .github/scripts/requirements-coverage.txt
+        python3 -m coverage run --include=.github/scripts/build-site.py -m unittest discover -s .github/scripts -p 'test_*.py'
+        python3 -m coverage xml -o target/coverage-python.xml
     - name: Maven Test with Sonar JDK ${{ matrix.java }}
       if: ${{ env.SONAR_TOKEN != '' }}
       run: mvn -B test --file pom.xml ${{ matrix.extratestargs }}

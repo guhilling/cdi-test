@@ -23,6 +23,7 @@ import de.hilling.junit.cdi.annotations.ActivatableTestImplementation;
 import de.hilling.junit.cdi.internal.lifecycle.LifecycleNotifier;
 import de.hilling.junit.cdi.internal.scope.TestSetupVerifier;
 import de.hilling.junit.cdi.internal.scope.context.TestContext;
+import de.hilling.junit.cdi.internal.util.CleanUp;
 import de.hilling.junit.cdi.scope.TestState;
 
 /**
@@ -127,19 +128,19 @@ public class CdiTestJunitExtension implements TestInstancePostProcessor, BeforeA
             // beforeEach refused to start this test, another one is running
             return;
         }
-        try {
-            lifecycleNotifier.notify(TestState.FINISHING, context);
-            for (int i = testInstanceContexts.size() - 1; i >= 0; i--) {
-                testInstanceContexts.get(i).release();
-            }
-            testInstanceContexts.clear();
-            contextControl.stopContexts();
-            lifecycleNotifier.notify(TestState.FINISHED, context);
-            TestContext.deactivate();
-        } finally {
-            testSetupVerifier.testFinished();
-            RUNNING_TEST.set(null);
+        // every step runs, also when one before it failed, so that the next test starts clean
+        CleanUp cleanUp = new CleanUp();
+        cleanUp.run(() -> lifecycleNotifier.notifyEach(TestState.FINISHING, context, cleanUp));
+        for (int i = testInstanceContexts.size() - 1; i >= 0; i--) {
+            cleanUp.run(testInstanceContexts.get(i)::release);
         }
+        testInstanceContexts.clear();
+        cleanUp.run(contextControl::stopContexts);
+        cleanUp.run(() -> lifecycleNotifier.notifyEach(TestState.FINISHED, context, cleanUp));
+        cleanUp.run(TestContext::deactivate);
+        cleanUp.run(testSetupVerifier::testFinished);
+        RUNNING_TEST.set(null);
+        cleanUp.rethrow();
     }
 
     private boolean isTestActivatable(Field field) {

@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Keeps the documentation and the code together.
  * <p>
- * Each fenced code block in the pages (the Markdown files in {@code doc/} and in the root folder) is preceded by an
- * HTML comment on the line just before it:
+ * Each fenced code block in the pages (the Markdown files in {@code doc/}, and the root pages {@link #ROOT_PAGES}) is
+ * preceded by an HTML comment on the line just before it:
  * </p>
  * <ul>
  *     <li>{@code <!-- snippet: path/to/File.java#name -->}: the block is a copy of the region between the lines
@@ -38,6 +38,13 @@ class DocumentationTest {
     private static final Path    ROOT       = Path.of(System.getProperty("cdi-test.root", "../..")).normalize()
                                                   .toAbsolutePath();
     private static final Path    DOCS       = ROOT.resolve("doc");
+    /**
+     * The Markdown files of the root folder that belong to the project. Named, not listed from the folder, so that
+     * files there that are not part of the repository (notes, files of other tools) do not count. A new page in the
+     * root folder has to be added here.
+     */
+    private static final List<String> ROOT_PAGES = List.of("README.md", "RELEASE-NOTES.md", "CONTRIBUTING.md",
+                                                            "SECURITY.md");
     private static final Pattern FENCE      = Pattern.compile("^\\s*```(.*)$");
     private static final Pattern SNIPPET    = Pattern.compile("^\\s*<!-- snippet: ([^#\\s]+)(?:#(\\S+))? -->\\s*$");
     private static final Pattern UNCHECKED  = Pattern.compile("^\\s*<!-- unchecked -->\\s*$");
@@ -136,14 +143,20 @@ class DocumentationTest {
 
     private static List<Path> pages() {
         List<Path> pages = new ArrayList<>();
-        for (Path folder : List.of(ROOT, DOCS)) {
-            try (Stream<Path> files = Files.list(folder)) {
-                files.filter(file -> file.getFileName().toString().endsWith(".md"))
-                     .sorted()
-                     .forEach(pages::add);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
+        for (String name : ROOT_PAGES) {
+            Path page = ROOT.resolve(name);
+            if (!Files.isRegularFile(page)) {
+                throw new IllegalStateException("root page " + name + " is missing below " + ROOT
+                                                + "; update ROOT_PAGES if it was renamed or removed");
             }
+            pages.add(page);
+        }
+        try (Stream<Path> files = Files.list(DOCS)) {
+            files.filter(file -> file.getFileName().toString().endsWith(".md"))
+                 .sorted()
+                 .forEach(pages::add);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
         if (pages.stream().noneMatch(page -> Objects.equals(page, DOCS.resolve("README.md")))) {
             throw new IllegalStateException("no doc/README.md below " + ROOT);

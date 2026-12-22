@@ -1,27 +1,18 @@
 package de.hilling.junit.cdi.jpa;
 
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.PersistenceUnit;
-
-import de.hilling.junit.cdi.scope.TestScoped;
-import de.hilling.junit.cdi.scope.TestSuiteScoped;
+import jakarta.persistence.PersistenceContext;
 
 /**
- * Producer for EntityManagers used in jpa unit tests.
+ * Makes the {@link EntityManager} of the unit {@code cdi-test-unit} injectable with {@code @Inject}: a producer field
+ * with {@code @PersistenceContext}, as in an application server. cdi-test manages and closes the EntityManager.
  */
-@TestSuiteScoped
+@ApplicationScoped
 public class EntityManagerTestProducer {
 
-    @PersistenceUnit(unitName = "cdi-test-unit")
-    private EntityManagerFactory entityManagerFactory;
-
     @Produces
-    @TestScoped
-    public EntityManager createEntityManager() {
-        return entityManagerFactory.createEntityManager();
-    }
-
+    @PersistenceContext(unitName = "cdi-test-unit")
+    private EntityManager entityManager;
 }
-

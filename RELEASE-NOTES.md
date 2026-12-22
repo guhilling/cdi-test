@@ -26,10 +26,18 @@ Projects on Jakarta EE 9 or 10 stay on cdi-test 5.0.x.
 - **Test classes:** the container now injects into the instance that JUnit creates. `@PostConstruct` and
   `@PreDestroy` methods of a test class no longer run; use `@BeforeEach` and `@AfterEach`. `@Nested` test classes
   work. `TestEnvironment.getCdiInstance()` is deprecated; it returns the test instance.
+- **A mock of an interface or a superclass in a field replaces the bean behind it.** A Mockito mock in a field of
+  the test (`@Mock`, `@Spy` or a field set to `mock(...)`) replaces the bean that `@Inject` of the field's type gets,
+  also if the type is an interface or a superclass of the bean class; CDI qualifiers on the field count. Before, only
+  a mock of the bean's own class had an effect. A test that keeps a mock of such a type in a field only to hand it to
+  objects it creates itself now also replaces the bean; create that mock in the test method if the real bean is
+  wanted. Mocks created in the test method stay as before: they replace only a bean of exactly their class.
 - **Set-up mistakes are reported.** A test now fails with a `CdiTestException` that says what is wrong where a
-  mistake was ignored before, for example: a mock of an interface while the bean has another class, a mock of a bean
-  that cannot be replaced, a test implementation that cannot take effect, `@PostConstruct` on a test class, a static
-  `@Inject` field, two tests running at the same time in one JVM. The list is in the documentation.
+  mistake was ignored before, for example: a mock in a field, or given to `addMock`, of a type that several beans have,
+  of a bean from a producer, or of a bean that cannot be redirected; a test implementation that cannot take effect;
+  `@PostConstruct` on a test class; a static `@Inject` field; two tests running at the same time in one JVM. Only mocks
+  in fields and mocks given to `addMock` are checked, so a mock that is only a value is never reported. The list is in
+  the documentation.
 - **Persistence (`cdi-test-jpa`):**
   - The injected `EntityManager` belongs to the JTA transaction, or to the thread if there is none. Its first-level
     cache is no longer shared between transactions or threads, and `close()` on it throws.
@@ -79,7 +87,14 @@ The artifact `de.hilling.junit.cdi:docs` is no longer published.
   `de.hilling.junit.cdi.jpa`, `de.hilling.junit.cdi.microprofile`.
 - Several mocks of one type in a test are allowed.
 - `InvocationTargetManager.addMock` and `removeMock` register replacements made by another mocking framework or
-  written by hand (see "Using another mocking framework" in the documentation).
+  written by hand (see "Using another mocking framework" in the documentation). Like a mock in a field, `addMock`
+  accepts an interface or a superclass of the bean class.
+- More beans can be replaced by a mock or a test implementation: nested classes, classes whose name contains `$`, and
+  classes without a public constructor, if they have a constructor without parameters or with `@Inject` that is not
+  private. A class with a final method that is not public, but not private or static either, is no longer marked as
+  replaceable, so the container can start.
+- A mock in a field initializer, and a `@Mock` field when the `MockitoExtension` is registered before the
+  `CdiTestJunitExtension`, now replace the bean. The order of the two extensions no longer matters for `@Mock` fields.
 - `@ConfigPropertyValue` values are applied before the test class and its dependent beans are injected.
 - Database cleaning works with EclipseLink and with resource-local units.
 - `cdi-test-jpa` brings [Agroal](https://agroal.github.io) 3.3 (`agroal-api`, `agroal-pool`, `agroal-narayana`) as the

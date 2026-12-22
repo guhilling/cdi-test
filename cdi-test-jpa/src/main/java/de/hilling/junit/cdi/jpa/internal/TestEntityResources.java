@@ -7,6 +7,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.PersistenceUnitTransactionType;
+import jakarta.persistence.TransactionRequiredException;
 import jakarta.transaction.HeuristicMixedException;
 import jakarta.transaction.HeuristicRollbackException;
 import jakarta.transaction.NotSupportedException;
@@ -23,6 +24,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.slf4j.Logger;
@@ -50,8 +52,13 @@ import de.hilling.junit.cdi.scope.TestState;
  *     <li>Otherwise, and always for a resource-local unit: one {@link EntityManager} per thread.</li>
  * </ul>
  * <p>
+ * For a JTA unit, the {@link EntityManager} of a thread only reads: operations that need a transaction throw a
+ * {@link TransactionRequiredException}, and it is cleared after each JTA transaction on its thread that used the
+ * unit, so it does not return entities that the transaction changed.
+ * </p>
+ * <p>
  * All of them are closed when the test finishes. The database is cleaned when the test starts, before the
- * transaction of the test begins.
+ * transaction of the test begins; afterwards the shared cache of each cleaned unit is emptied.
  * </p>
  */
 @TestScoped
@@ -60,6 +67,11 @@ public class TestEntityResources {
 
     private final Map<Owner, EntityManager> entityManagers = new ConcurrentHashMap<>();
     private final List<EntityManager>       created        = new CopyOnWriteArrayList<>();
+    /**
+     * The {@link EntityManager}s of threads, of JTA units, that a JTA transaction on their thread ended since they
+     * were last used. They are cleared at their next use, on their own thread.
+     */
+    private final Set<Owner>                outdated       = ConcurrentHashMap.newKeySet();
 
     @Inject
     private Instance<DatabaseCleaner> databaseCleaners;
@@ -79,22 +91,58 @@ public class TestEntityResources {
      * @return {@link EntityManager} for given persistence unit.
      */
     public EntityManager resolveEntityManager(String name) {
+        return resolve(name, null);
+    }
+
+    /**
+     * The {@link EntityManager} for an operation that needs a transaction, such as {@code persist}.
+     * <p>
+     * For a JTA unit, as for a container-managed, transaction-scoped {@link EntityManager}: without an active JTA
+     * transaction on the current thread, a {@link TransactionRequiredException} is thrown. For a resource-local unit
+     * the same as {@link #resolveEntityManager(String)}.
+     * </p>
+     *
+     * @param name      persistence unit name.
+     * @param operation name of the operation, for the message.
+     * @return {@link EntityManager} for given persistence unit.
+     */
+    public EntityManager resolveEntityManagerInTransaction(String name, String operation) {
+        return resolve(name, operation);
+    }
+
+    private EntityManager resolve(String name, String operationInTransaction) {
         EntityManagerFactory factory = resolveEntityManagerFactory(name);
-        if (factory.getTransactionType() == PersistenceUnitTransactionType.JTA) {
-            Transaction transaction = currentTransaction();
-            if (transaction != null) {
-                Owner owner = new Owner(name, transaction);
-                EntityManager entityManager = entityManagers.get(owner);
-                if (entityManager != null) {
-                    return entityManager;
-                }
-                if (isActive(transaction)) {
-                    return entityManagers.computeIfAbsent(owner, o -> createForTransaction(o, factory));
-                }
+        Owner threadOwner = new Owner(name, Thread.currentThread());
+        if (factory.getTransactionType() != PersistenceUnitTransactionType.JTA) {
+            return entityManagers.computeIfAbsent(threadOwner, o -> track(factory.createEntityManager()));
+        }
+        Transaction transaction = currentTransaction();
+        if (transaction != null) {
+            Owner owner = new Owner(name, transaction);
+            EntityManager entityManager = entityManagers.get(owner);
+            if (entityManager != null) {
+                return entityManager;
+            }
+            if (isActive(transaction)) {
+                return entityManagers.computeIfAbsent(owner, o -> createForTransaction(o, threadOwner, factory));
             }
         }
-        return entityManagers.computeIfAbsent(new Owner(name, Thread.currentThread()),
-                                              o -> track(factory.createEntityManager()));
+        if (operationInTransaction != null) {
+            throw new TransactionRequiredException(
+            operationInTransaction + " on the EntityManager of the JTA persistence unit " + name + " needs an"
+            + " active JTA transaction, and the current thread has "
+            + (transaction == null ? "none" : "one in status " + statusName(status()))
+            + ". Outside of a transaction nothing would be stored. Run the code in a transaction: for example"
+            + " remove @Transactional(NEVER), @Transactional(SUPPORTS) or @Transactional(NOT_SUPPORTED) from the"
+            + " test, call a bean method with @Transactional, or begin a UserTransaction. Or make the unit"
+            + " resource-local and use getTransaction().");
+        }
+        EntityManager entityManager = entityManagers.computeIfAbsent(threadOwner,
+                                                                     o -> track(factory.createEntityManager()));
+        if (outdated.remove(threadOwner)) {
+            entityManager.clear();
+        }
+        return entityManager;
     }
 
     /**
@@ -107,7 +155,13 @@ public class TestEntityResources {
         return PersistenceUnits.getInstance().factory(name);
     }
 
-    private EntityManager createForTransaction(Owner owner, EntityManagerFactory factory) {
+    /**
+     * Create the {@link EntityManager} of a JTA transaction. When the transaction completes, it is closed, and the
+     * {@link EntityManager} of the thread for the same unit, if there is one, is marked to be cleared: it may hold
+     * entities that the transaction changed or removed. The mark is used on the thread itself, because
+     * {@code afterCompletion} can run on another thread, for example when the transaction times out.
+     */
+    private EntityManager createForTransaction(Owner owner, Owner threadOwner, EntityManagerFactory factory) {
         EntityManager entityManager = track(factory.createEntityManager());
         entityManager.joinTransaction();
         jtaPropertyManager.getJTAEnvironmentBean()
@@ -122,6 +176,9 @@ public class TestEntityResources {
                               public void afterCompletion(int status) {
                                   entityManagers.remove(owner, entityManager);
                                   close(entityManager);
+                                  if (entityManagers.containsKey(threadOwner)) {
+                                      outdated.add(threadOwner);
+                                  }
                               }
                           });
         return entityManager;
@@ -192,10 +249,16 @@ public class TestEntityResources {
     }
 
     /**
-     * Hand the JDBC connection of the unit to the cleaner, through {@link EntityManager#runWithConnection}.
+     * Hand the JDBC connection of the unit to the cleaner, through {@link EntityManager#runWithConnection}, then
+     * empty the shared cache of the unit.
      * <p>
      * A resource-local unit is cleaned inside a resource-local transaction, because some providers (EclipseLink)
      * hand out the connection only inside a transaction. A JTA unit is cleaned outside of any transaction.
+     * </p>
+     * <p>
+     * The factory lives for the whole run, and the cleaner deletes rows behind the provider's back. Without emptying
+     * the shared cache (EclipseLink's object cache, on by default, or Hibernate's second-level cache) a later test
+     * would find entities that the cleaner deleted.
      * </p>
      */
     private static void cleanUnit(String unitName, EntityManagerFactory factory, DatabaseCleaner cleaner) {
@@ -206,6 +269,7 @@ public class TestEntityResources {
             } else {
                 runCleaner(unitName, entityManager, cleaner);
             }
+            factory.getCache().evictAll();
         } catch (RuntimeException e) {
             throw new CdiTestException("cleaning the database of persistence unit " + unitName + " failed", e);
         } finally {
@@ -377,6 +441,7 @@ public class TestEntityResources {
 
     private void closeEntityManagers() {
         entityManagers.clear();
+        outdated.clear();
         for (EntityManager entityManager : created) {
             close(entityManager);
         }

@@ -1,6 +1,7 @@
 package de.hilling.junit.cdi.jpa.internal;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
@@ -16,6 +17,12 @@ import de.hilling.junit.cdi.ContextControlWrapper;
  * returns for the current thread: the one of the active JTA transaction for a JTA unit, otherwise the one of the
  * thread. This is how a container-managed, transaction-scoped entity manager behaves, so beans may keep the injected
  * object in a field and share it between threads.
+ * </p>
+ * <p>
+ * The operations that Jakarta Persistence allows on such an entity manager only in a transaction ({@code persist},
+ * {@code merge}, {@code remove}, {@code refresh}, {@code flush}, {@code lock}, and {@code find} with a lock) throw a
+ * {@link jakarta.persistence.TransactionRequiredException} for a JTA unit if the thread has no active JTA
+ * transaction.
  * </p>
  */
 final class TransactionScopedEntityManager implements InvocationHandler {
@@ -60,12 +67,39 @@ final class TransactionScopedEntityManager implements InvocationHandler {
             default:
                 break;
         }
-        EntityManager target = testEntityResources().resolveEntityManager(unitName);
+        EntityManager target = needsTransaction(method, args)
+                               ? testEntityResources().resolveEntityManagerInTransaction(unitName, method.getName())
+                               : testEntityResources().resolveEntityManager(unitName);
         try {
             return method.invoke(target, args);
         } catch (InvocationTargetException e) {
             throw e.getCause();
         }
+    }
+
+    private static boolean needsTransaction(Method method, Object[] args) {
+        return switch (method.getName()) {
+            case "persist", "merge", "remove", "refresh", "flush", "lock" -> true;
+            case "find" -> locks(args);
+            default -> false;
+        };
+    }
+
+    /**
+     * Whether the arguments of {@code find} ask for a lock: a {@link LockModeType} other than {@code NONE}, also among
+     * the {@code FindOption}s.
+     */
+    private static boolean locks(Object[] args) {
+        for (Object arg : args) {
+            if (arg instanceof Object[] options) {
+                if (locks(options)) {
+                    return true;
+                }
+            } else if (arg instanceof LockModeType lockMode && lockMode != LockModeType.NONE) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private TestEntityResources testEntityResources() {

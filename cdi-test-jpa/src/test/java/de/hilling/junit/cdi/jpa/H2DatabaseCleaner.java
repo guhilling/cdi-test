@@ -34,6 +34,9 @@ public class H2DatabaseCleaner implements DatabaseCleaner {
         if (exception != null) {
             throw exception;
         }
+        if (connection.getAutoCommit()) {
+            throw new SQLException("the cleaner commits itself, so it must get a connection with auto-commit off");
+        }
         DatabaseMetaData metaData = connection.getMetaData();
         ResultSet tables = metaData.getTables(null, "PUBLIC", null, new String[]{USER_TABLE_IDENTIFIER});
         while (tables.next()) {

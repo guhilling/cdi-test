@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import de.hilling.junit.cdi.ContextControlWrapper;
+import io.agroal.api.AgroalDataSource;
 
 /**
  * Owner of the {@link EntityManagerFactory} of every persistence unit.
@@ -23,6 +24,10 @@ import de.hilling.junit.cdi.ContextControlWrapper;
  * A factory is created at its first use and then kept for the whole test run, like the container does it. All
  * factories are closed when the CDI container shuts down. There is only one CDI container per JVM, so this class has
  * one instance per JVM too.
+ * </p>
+ * <p>
+ * A JTA unit that names only a JDBC URL gets a data source from {@link JtaDataSources}, so its connections take part
+ * in the JTA transaction. It is closed after the factory.
  * </p>
  * <p>
  * The class also knows the names of all units used by {@code @PersistenceContext} or {@code @PersistenceUnit}
@@ -36,6 +41,7 @@ final class PersistenceUnits {
 
     private final Set<String>                       unitNames = new LinkedHashSet<>();
     private final Map<String, EntityManagerFactory> factories = new ConcurrentHashMap<>();
+    private final Map<String, AgroalDataSource>     dataSources = new ConcurrentHashMap<>();
 
     private PersistenceUnits() {
     }
@@ -77,13 +83,27 @@ final class PersistenceUnits {
     private synchronized EntityManagerFactory createFactory(String unitName) {
         EntityManagerFactory factory = factories.get(unitName);
         if (factory == null || !factory.isOpen()) {
-            unitNames.add(unitName);
             BeanManager beanManager = ContextControlWrapper.getInstance().getContextualReference(BeanManager.class);
             Map<String, Object> props = new HashMap<>();
             props.put("jakarta.persistence.bean.manager", beanManager);
             props.put("javax.persistence.bean.manager", beanManager);
-            factory = Persistence.createEntityManagerFactory(unitName, props);
+            AgroalDataSource dataSource = PersistenceXml.find(unitName).map(JtaDataSources::create).orElse(null);
+            if (dataSource != null) {
+                props.put(JtaDataSources.JTA_DATA_SOURCE, dataSource);
+            }
+            try {
+                factory = Persistence.createEntityManagerFactory(unitName, props);
+            } catch (RuntimeException e) {
+                if (dataSource != null) {
+                    dataSource.close();
+                }
+                throw e;
+            }
+            unitNames.add(unitName);
             factories.put(unitName, factory);
+            if (dataSource != null) {
+                dataSources.put(unitName, dataSource);
+            }
         }
         return factory;
     }
@@ -103,5 +123,13 @@ final class PersistenceUnits {
             }
         });
         factories.clear();
+        dataSources.forEach((unitName, dataSource) -> {
+            try {
+                dataSource.close();
+            } catch (RuntimeException e) {
+                LOG.warn("closing the JTA data source of unit {} failed", unitName, e);
+            }
+        });
+        dataSources.clear();
     }
 }

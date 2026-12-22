@@ -15,4 +15,17 @@
     <entry key="ObjectStoreEnvironmentBean.communicationStore.objectStoreDir">target/tx-object-store</entry>
     <entry key="ObjectStoreEnvironmentBean.stateStore.objectStoreDir">target/tx-object-store</entry>
 
+    <!-- names this transaction manager in the Xids of enlisted connections; without it Narayana warns on each one -->
+    <entry key="CoreEnvironmentBean.nodeIdentifier">cdi-test</entry>
+
+    <!--
+      The connections of a JTA unit with a JDBC URL take part in the transaction as "last resources" (one-phase
+      commit, after all two-phase resources; Agroal marks them with org.jboss.tm.LastResource). Allow several of them,
+      so a test can use two such units in one transaction.
+    -->
+    <entry key="JTAEnvironmentBean.lastResourceOptimisationInterfaceClassName">org.jboss.tm.LastResource</entry>
+    <entry key="CoreEnvironmentBean.allowMultipleLastResources">true</entry>
+    <!-- warn only for the first transaction with several of them -->
+    <entry key="CoreEnvironmentBean.disableMultipleLastResourcesWarning">true</entry>
+
 </properties>

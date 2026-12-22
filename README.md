@@ -42,9 +42,10 @@ cdi-test is targeted at running unit, component and integration tests at scale. 
 - [Jakarta EE 11](https://jakarta.ee/release/11/)
   - Includes using EJBs with some restrictions (module ``cdi-test-jpa``). Injection and creation of ``@Stateful``,
     ``@Stateless`` and ``@Singleton`` ejbs.
-  - Supports JPA with JTA (Narayana) and resource-local units, also several units in one test, with Hibernate or
-    EclipseLink (module ``cdi-test-jpa``). Inject the EntityManager via ``@PersistenceContext``, or via ``@Inject``
-    with a producer field (see [Migration from cdi-test-jee](#migration-from-cdi-test-jee)).
+  - Supports JPA with JTA (Narayana) and resource-local units, also several units in one test (module
+    ``cdi-test-jpa``). JTA units need Hibernate; resource-local units work with Hibernate or EclipseLink. Inject the
+    EntityManager via ``@PersistenceContext``, or via ``@Inject`` with a producer field (see
+    [Migration from cdi-test-jee](#migration-from-cdi-test-jee)).
   - Tested with Hibernate 7 and EclipseLink 5 (Jakarta Persistence 3.2).
   - Projects on Jakarta EE 9 or 10 stay on cdi-test 5.0.x or 4.x, projects still using the ``javax`` namespace
     on 3.x.
@@ -120,10 +121,18 @@ What is different:
   EntityManager per thread, and you begin and commit with ``entityManager.getTransaction()`` in the test or in your
   code. In Java SE a unit without ``transaction-type`` is resource-local. To use the JTA transaction of the test
   instead, set ``transaction-type="JTA"`` (with Hibernate also ``hibernate.transaction.jta.platform=Narayana``).
+- **JTA units and their connections.** A JTA unit that names its database with ``jakarta.persistence.jdbc.url`` (or
+  ``hibernate.connection.url``) gets its connections from a pool of cdi-test ([Agroal](https://agroal.github.io))
+  that enlists them in the JTA transaction, so a rollback also removes rows that were already flushed. This works
+  with every JDBC driver, no XA driver and no JNDI needed. cdi-test reads the URL, ``user``, ``password`` and
+  ``driver`` from ``persistence.xml``; Hibernate's own pool settings are not used for such a unit. A unit with a
+  ``jta-data-source``, ``hibernate.connection.datasource`` or ``hibernate.connection.provider_class`` keeps it: then
+  its connections must take part in the JTA transaction themselves.
 - **``DatabaseCleaner``** keeps its name but is now in the package ``de.hilling.junit.cdi.jpa``. It runs when each test starts,
   for every unit used by a ``@PersistenceContext`` or ``@PersistenceUnit`` injection point, and gets the connection
   through ``EntityManager.runWithConnection`` (Jakarta Persistence 3.2, so Hibernate 7 or EclipseLink 5). The
-  ``ConnectionWrapper`` classes are gone. A cleaner that throws fails the test.
+  ``ConnectionWrapper`` classes are gone. The cleaner gets the connection with auto-commit off and must commit
+  itself. A cleaner that throws fails the test.
 
 # In-depth Documentation
 See the [Documentation on github pages](https://cdi-test.hilling.de).

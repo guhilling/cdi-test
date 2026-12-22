@@ -17,7 +17,7 @@ import java.sql.SQLException;
  * <p>
  *     For a resource-local unit the cleaner runs inside a resource-local transaction, because some providers hand out
  *     the connection only inside a transaction. For a JTA unit it runs outside of any transaction. In both cases the
- *     cleaner commits its changes itself.
+ *     connection has auto-commit off, and the cleaner commits its changes itself.
  * </p>
  * <p>
  *     If the cleaner throws an exception, the test fails.

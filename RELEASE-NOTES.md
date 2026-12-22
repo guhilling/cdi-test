@@ -38,7 +38,16 @@ Projects on Jakarta EE 9 or 10 stay on cdi-test 5.0.x.
   - One `EntityManagerFactory` per unit lives for the whole test run. A `create-drop` unit no longer gets a new
     schema for each test.
   - The cleaner gets its connection through `EntityManager.runWithConnection`; the `ConnectionWrapper` classes are
-    gone. JTA units with EclipseLink are not supported.
+    gone. It always gets the connection with auto-commit off and must commit itself.
+  - A JTA unit that names a JDBC URL (`jakarta.persistence.jdbc.url`, `javax.persistence.jdbc.url` or
+    `hibernate.connection.url`) gets its connections from an Agroal pool of cdi-test that enlists them in the JTA
+    transaction. Before, the provider's own pool did not enlist them, so a rollback kept the rows that had been
+    flushed before (also by a query's auto-flush), and they were committed later. cdi-test reads URL, user, password
+    and driver from `persistence.xml` and hands the pool to the provider as `jakarta.persistence.jtaDataSource`;
+    Hibernate's pool settings (`hibernate.connection.pool_size` and others) no longer apply to such a unit. Outside of
+    a transaction its connections are in auto-commit mode. A unit with a `jta-data-source`,
+    `hibernate.connection.datasource` or `hibernate.connection.provider_class` keeps it.
+  - JTA units with EclipseLink are not supported.
   - `@Transactional` on a test is read as in Jakarta Transactions. The annotation on the test method overrides the one
     on the class; before, the class won. `REQUIRED` (the default value) and `MANDATORY` now run the test in a
     transaction, like `REQUIRES_NEW` and a test without the annotation; before, only these two did. `SUPPORTS`,
@@ -72,3 +81,8 @@ The artifact `de.hilling.junit.cdi:docs` is no longer published.
   written by hand (see "Using another mocking framework" in the documentation).
 - `@ConfigPropertyValue` values are applied before the test class and its dependent beans are injected.
 - Database cleaning works with EclipseLink and with resource-local units.
+- `cdi-test-jpa` brings [Agroal](https://agroal.github.io) 3.3 (`agroal-api`, `agroal-pool`, `agroal-narayana`) as the
+  connection pool of JTA units. Its `jbossts-properties.xml` now also sets a node identifier and lets several such
+  units take part in one transaction as last resources (`JTAEnvironmentBean.lastResourceOptimisationInterfaceClassName`
+  = `org.jboss.tm.LastResource`, `CoreEnvironmentBean.allowMultipleLastResources` = `true`). If your tests bring their
+  own `jbossts-properties.xml`, copy these entries.

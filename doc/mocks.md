@@ -121,7 +121,9 @@ cdi-test fails a test with a `CdiTestException` that says what to change if it f
 - `@PostConstruct`, `@PreDestroy` or `static` members with `@Inject` in a test class;
 - a field with an annotation that cdi-test turns into `@Inject` (see [Extending cdi-test](extending.md)) in a test
   class that is not public or is `@Nested`, where it is not injected;
-- two tests running at the same time (see [Limits](limits.md)).
+- two tests running at the same time (see [Limits](limits.md));
+- with `cdi-test-jpa`, a `@PersistenceContext` with `type = EXTENDED`, `synchronization = UNSYNCHRONIZED` or
+  `properties`, in each test that injects it (see [Persistence](persistence.md#injection)).
 
 Only mocks in fields and mocks given to `addMock` are checked. A mock that is only a value, for example for an object
 the test creates itself, is never reported if the test creates it in the test method. If such a mock in a field is

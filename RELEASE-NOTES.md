@@ -74,6 +74,11 @@ to do".
     change was lost if no later transaction of the test used the `EntityManager`. Run such code in a transaction
     (remove `@Transactional(NEVER)`, `SUPPORTS` or `NOT_SUPPORTED` from the test, call a `@Transactional` bean or
     begin a `UserTransaction`), or use a resource-local unit.
+- **`@PersistenceContext` options (`cdi-test-jpa`):** an injection point with `type = EXTENDED`,
+  `synchronization = UNSYNCHRONIZED` or `properties` now fails each test that injects it with a `CdiTestException`
+  naming the class and the field. Before, the options were ignored, and the test got a transaction-scoped, synchronized
+  `EntityManager` without the properties. Remove the option, set properties in `persistence.xml`, or create the
+  `EntityManager` yourself from the `EntityManagerFactory` (see [Persistence](doc/persistence.md#injection)).
 - **Configuration (`cdi-test-microprofile`):** the values of `@ConfigPropertyValue` now reach every way of reading the
   configuration (see "Behaviour changes"). A test that passed because it got the value of the file can fail now.
   `META-INF/microprofile-config.properties` is read from the class path only, no longer from the working directory or

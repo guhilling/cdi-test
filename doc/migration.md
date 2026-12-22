@@ -46,6 +46,9 @@ What you may have to change when you move from cdi-test 5 to 6.0.0. All changes 
 - Without a transaction, `persist`, `merge`, `remove`, `refresh`, `flush`, `lock` and `find` with a lock on the
   `EntityManager` of a JTA unit throw a `TransactionRequiredException`. Run such code in a transaction, or use a
   resource-local unit (see [Persistence](persistence.md#injection)).
+- A `@PersistenceContext` with `type = EXTENDED`, `synchronization = UNSYNCHRONIZED` or `properties` now fails each
+  test that injects it. Remove the option, set properties in `persistence.xml`, or create the `EntityManager`
+  yourself (see [Persistence](persistence.md#injection)).
 
 ## Configuration
 

@@ -51,7 +51,8 @@ cdi-test is targeted at running unit, component and integration tests at scale. 
     on 3.x.
 - [JUnit](https://junit.org) Jupiter
 - [Microprofile Config](https://github.com/eclipse/microprofile-config) 3.x
-  - Supports injecting test specific properties using annotations.
+  - Supports injecting test specific properties using annotations, see
+    [Configuration values in tests](#configuration-values-in-tests).
 - [Mockito](https://site.mockito.org) is supported and used internally.
 
 ## Short example, please!
@@ -68,6 +69,38 @@ one bean that ``@Inject`` of that interface or superclass gets. A mock created i
 of exactly its class. If a mock in a field cannot replace a bean (several beans fit, the bean comes from a producer,
 or its class cannot be intercepted), the test fails with a ``CdiTestException`` that says why. Details are in the
 [documentation](https://cdi-test.hilling.de).
+
+## Configuration values in tests
+
+With ``cdi-test-microprofile`` in test scope, ``@ConfigPropertyValue`` sets MicroProfile Config values for tests:
+
+```java
+@ExtendWith(CdiTestJunitExtension.class)
+@ConfigPropertyValue(name = "mail.sender", value = "test@example.com")
+class MailTest {
+
+    @Test
+    @ConfigPropertyValue(name = "mail.retries", value = "0")
+    void noRetries() {
+        // mail.sender is test@example.com, mail.retries is 0
+    }
+}
+```
+
+- The values are a source of the application's own configuration (SmallRye Config) with ordinal 10000. They win over
+  ``microprofile-config.properties``, system properties and environment variables, and everything sees them:
+  ``@ConfigProperty`` of any type, ``@Inject Config``, ``ConfigProvider.getConfig()`` and expressions like
+  ``${name}``.
+- A value holds for one test. It is set before the test instances are injected and removed after the test.
+- Values come from the superclasses of the test class first, then from the test class; for a ``@Nested`` test from
+  the enclosing classes first, outermost first; the test method comes last. A later value for the same name wins.
+- A required property (no ``defaultValue``, not ``Optional``) needs a value when the container starts, because
+  SmallRye checks every injection point before any test runs. Put a value into
+  ``src/test/resources/META-INF/microprofile-config.properties``.
+- A value read once stays as long as the object that read it. Application scoped beans are created again for every
+  test, so they see the values of the current test. Beans that live longer (``@Singleton``, ``@TestSuiteScoped``)
+  keep what they read when they were created; let them read the value when they need it. ``@ConfigMapping`` and
+  ``@ConfigProperties`` objects keep the values of the container start.
 
 ## Moved classes in 6.0.0
 

@@ -66,15 +66,38 @@ Projects on Jakarta EE 9 or 10 stay on cdi-test 5.0.x.
   - A test fails if its transaction was rolled back before the test ended without the test asking for it, for
     example because it timed out. Before, the test passed and the rolled back transaction stayed on the thread, so the
     next test failed. In any case no transaction stays associated with the thread after a test.
+- **Configuration (`cdi-test-microprofile`):** the values of `@ConfigPropertyValue` are now part of SmallRye's own
+  `Config`. Before, the module built a second `Config` that only some injection points used, and everything else
+  silently got the value of the file. A test that passed for that wrong reason can fail now.
+  - Every way to read the configuration sees the values: `@ConfigProperty` of any type (also `Short`, `Map`,
+    `Supplier`, arrays and types with their own converter), `@Inject Config`, `@Inject SmallRyeConfig` and
+    `ConfigProvider.getConfig()`.
+  - `@ConfigPropertyValue` on a superclass of the test class and on the enclosing classes of a `@Nested` test now
+    counts. Superclasses come first, outer classes before inner ones, the test method last; a later value wins.
+  - The configuration in tests now works as in production: expressions like `${name}`, profiles
+    (`mp.config.profile`), and `ConfigSource`, `ConfigSourceProvider` and interceptors registered in
+    `META-INF/services` are active.
+  - `META-INF/microprofile-config.properties` is read from the class path only, as MicroProfile Config defines it,
+    no longer also from the working directory or from `WEB-INF/classes`.
+  - The values are removed after the beans of a test are destroyed, so `@PreDestroy` methods still see them.
+  - In tests, SmallRye does not cache the list of property names, because the names change with every test.
+  - Still true: a required property needs a value when the container starts, for example in
+    `src/test/resources/META-INF/microprofile-config.properties`. `@ConfigMapping` and `@ConfigProperties` objects
+    keep the values of the container start, and beans that live longer than one test (`@Singleton`,
+    `@TestSuiteScoped`) keep what they read when they were created. Application scoped beans are created again for
+    every test, so they see the values of the current test.
 - **Dependencies that no longer arrive through cdi-test:** JAXB (API and runtime), `jakarta.persistence-api` through
   `cdi-test-core`. Declare them yourself if you use them.
 
 ### Internal classes
 
 Classes that only cdi-test itself uses moved into packages named `internal` and can change in any release. This
-includes four classes that were public but not documented: `ContextControl`, `TestInformation`,
-`TestEntityResources` and `TestScopedConfiguration`. If you use one of them, please open an issue: the move will be
-reverted for classes that turn out to be in use.
+includes three classes that were public but not documented: `ContextControl`, `TestInformation` and
+`TestEntityResources`. If you use one of them, please open an issue: the move will be reverted for classes that turn
+out to be in use.
+
+`TestScopedConfiguration` and `TestConfigProducer` of `cdi-test-microprofile` are removed. Read the values of a test
+with `@Inject Config` or `ConfigProvider.getConfig()`.
 
 The generated `Immutable…` classes (for example `ImmutableTestEvent`) are gone. Use `TestEvent.Literal.of(…)`,
 `ActivatableTestImplementation.Literal.of(…)`, or CDI's `AnnotationLiteral` for the other annotations.
@@ -95,7 +118,8 @@ The artifact `de.hilling.junit.cdi:docs` is no longer published.
   replaceable, so the container can start.
 - A mock in a field initializer, and a `@Mock` field when the `MockitoExtension` is registered before the
   `CdiTestJunitExtension`, now replace the bean. The order of the two extensions no longer matters for `@Mock` fields.
-- `@ConfigPropertyValue` values are applied before the test class and its dependent beans are injected.
+- `@ConfigPropertyValue` values are applied before the test class and its dependent beans are injected, and they
+  reach every way of reading the configuration (see above).
 - Database cleaning works with EclipseLink and with resource-local units.
 - `cdi-test-jpa` brings [Agroal](https://agroal.github.io) 3.3 (`agroal-api`, `agroal-pool`, `agroal-narayana`) as the
   connection pool of JTA units. Its `jbossts-properties.xml` now also sets a node identifier and lets several such

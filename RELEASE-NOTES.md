@@ -69,6 +69,11 @@ to do".
   - JTA units with EclipseLink do not work, because cdi-test cannot connect EclipseLink to the transaction manager.
     They are now refused with a `CdiTestException` when the first test uses them. Use Hibernate, or make the unit
     resource-local.
+  - Without a transaction, `persist`, `merge`, `remove`, `refresh`, `flush`, `lock` and `find` with a lock on the
+    injected `EntityManager` of a JTA unit throw a `TransactionRequiredException`. Before, nothing said so, and the
+    change was lost if no later transaction of the test used the `EntityManager`. Run such code in a transaction
+    (remove `@Transactional(NEVER)`, `SUPPORTS` or `NOT_SUPPORTED` from the test, call a `@Transactional` bean or
+    begin a `UserTransaction`), or use a resource-local unit.
 - **Configuration (`cdi-test-microprofile`):** the values of `@ConfigPropertyValue` now reach every way of reading the
   configuration (see "Behaviour changes"). A test that passed because it got the value of the file can fail now.
   `META-INF/microprofile-config.properties` is read from the class path only, no longer from the working directory or
@@ -88,9 +93,13 @@ to do".
     set". A call of the bean of that class then fails with a `CdiTestException`, because cdi-test cannot tell which
     mock is meant.
 - **`EntityManager` (`cdi-test-jpa`):** the injected `EntityManager` belongs to the JTA transaction, or to the thread
-  if there is none, as in an application server. Its first-level cache is no longer shared between transactions or
-  threads. `close()` on it throws an `IllegalStateException`. One `EntityManagerFactory` per unit lives for the whole
-  run, so a `create-drop` unit no longer gets a new schema for each test.
+  if there is none. Its first-level cache is no longer shared between transactions or threads. For a JTA unit, the
+  `EntityManager` of a thread is cleared after each JTA transaction on that thread in which the unit was used, and it
+  refuses writes (see "What you have to do"). An application server would give a new one for each call outside of a
+  transaction; see [Limits](doc/limits.md). `close()` on it throws an `IllegalStateException`. One
+  `EntityManagerFactory` per unit lives for the whole run, so a `create-drop` unit no longer gets a new schema for
+  each test. Its shared cache (EclipseLink's object cache, Hibernate's second-level cache) is emptied after each
+  database cleaning, so it does not return deleted entities.
 - **Database cleaning:** the `DatabaseCleaner` runs when each test starts, before its transaction, for every unit that
   is injected somewhere; before, at the first use of an `EntityManager`, maybe in the middle of a test. It gets the
   connection through `EntityManager.runWithConnection`, always with auto-commit off, and must commit itself. The

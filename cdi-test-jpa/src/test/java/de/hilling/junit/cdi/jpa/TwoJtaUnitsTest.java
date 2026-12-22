@@ -7,10 +7,13 @@ import jakarta.transaction.Transactional;
 import jakarta.transaction.UserTransaction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
+import com.arjuna.ats.arjuna.common.arjPropertyManager;
 
 import de.hilling.junit.cdi.CdiTestJunitExtension;
 
@@ -41,6 +44,8 @@ class TwoJtaUnitsTest {
 
         assertEquals(1, UserTable.countRows());
         assertEquals(1, TableRows.count(SECOND_URL, "CompanyEntity"));
+        assertTrue(arjPropertyManager.getCoreEnvironmentBean().isAllowMultipleLastResources(),
+                   "persistence.xml has several JTA units with a data source of cdi-test");
     }
 
     @Test

@@ -41,7 +41,7 @@ What you may have to change when you move from cdi-test 5 to 6.0.0. All changes 
 - A test whose transaction is rolled back before it ends, for example by a timeout, now fails.
 - JTA units with a JDBC URL get a connection pool of cdi-test; the pool settings of the provider no longer apply to
   them. If your tests have their own `jbossts-properties.xml`, add the
-  [entries for several units](persistence.md#connections-of-jta-units).
+  [entries for these connections](persistence.md#connections-of-jta-units).
 - JTA units with EclipseLink now fail with a `CdiTestException`. Use Hibernate, or a resource-local unit.
 - Without a transaction, `persist`, `merge`, `remove`, `refresh`, `flush`, `lock` and `find` with a lock on the
   `EntityManager` of a JTA unit throw a `TransactionRequiredException`. Run such code in a transaction, or use a

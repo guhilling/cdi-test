@@ -3,8 +3,10 @@ package de.hilling.junit.cdi.jpa.internal;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -77,6 +79,32 @@ final class PersistenceXml {
         } catch (IOException e) {
             throw new CdiTestException("reading " + RESOURCE + " failed", e);
         }
+    }
+
+    /**
+     * All units in all {@code META-INF/persistence.xml} files on the class path. For a name that is defined more than
+     * once, the first one found counts, as in {@link #find(String)}.
+     *
+     * @return the units, in the order of the files and of the units in them.
+     */
+    static List<Unit> all() {
+        Map<String, Unit> units = new LinkedHashMap<>();
+        try {
+            Enumeration<URL> resources = classLoader().getResources(RESOURCE);
+            while (resources.hasMoreElements()) {
+                NodeList nodes = parse(resources.nextElement()).getDocumentElement().getChildNodes();
+                for (int i = 0; i < nodes.getLength(); i++) {
+                    if (isElement(nodes.item(i), "persistence-unit")) {
+                        Element unit = (Element) nodes.item(i);
+                        String name = unit.getAttribute("name");
+                        units.computeIfAbsent(name, n -> readUnit(n, unit));
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new CdiTestException("reading " + RESOURCE + " failed", e);
+        }
+        return new ArrayList<>(units.values());
     }
 
     private static Optional<Unit> find(URL url, String unitName) {

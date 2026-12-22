@@ -21,13 +21,9 @@
 
     <!--
       The connections of a JTA unit with a JDBC URL take part in the transaction as "last resources" (one-phase
-      commit, after all two-phase resources; Agroal marks them with org.jboss.tm.LastResource). Allow several of them,
-      so a test can use two such units in one transaction.
+      commit, after all two-phase resources; Agroal marks them with org.jboss.tm.LastResource).
     -->
     <entry key="JTAEnvironmentBean.lastResourceOptimisationInterfaceClassName">org.jboss.tm.LastResource</entry>
-    <entry key="CoreEnvironmentBean.allowMultipleLastResources">true</entry>
-    <!-- warn only for the first transaction with several of them -->
-    <entry key="CoreEnvironmentBean.disableMultipleLastResourcesWarning">true</entry>
     <!-- end::jta-connections[] -->
 
 </properties>

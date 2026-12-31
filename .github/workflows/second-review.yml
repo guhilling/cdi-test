@@ -1,0 +1,27 @@
+name: Second review
+
+# Models of other makers than Claude's read each pull request once and comment on it. A hint, not a gate: keep it out of
+# the required checks. Needs the secret OPENROUTER_API_KEY; without it, as in forks, nothing happens.
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  second-review:
+    name: Second review
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.user.login != 'renovate[bot]' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: guhilling/conventions/second-review@33b51cd66c44f41257ae63cdfeaee42e4775a29d # v2.9.0
+        with:
+          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
